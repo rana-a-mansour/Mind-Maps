@@ -1,7 +1,8 @@
 "use strict";
-const { app, BrowserWindow, ipcMain, shell, Menu } = require("electron");
+const { app, BrowserWindow, ipcMain, shell, Menu, dialog, safeStorage } = require("electron");
 const path = require("path");
 const { autoUpdater } = require("electron-updater");
+const { registerStore } = require("./store");
 
 app.setAppUserModelId("com.mindmaps.app");
 
@@ -92,6 +93,7 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null);
+    registerStore({ app, ipcMain, dialog, shell, safeStorage, getWindow: () => win });
     createWindow();
     if (app.isPackaged) setTimeout(() => autoUpdater.checkForUpdates().catch(() => {}), 4000);
   });
