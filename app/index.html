@@ -237,6 +237,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .lkb{position:absolute;top:-9px;right:-9px;min-width:18px;height:18px;border-radius:9px;background:#0091ff;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px;box-sizing:border-box;cursor:pointer;font-style:normal;white-space:nowrap;line-height:1}
 #ll{display:flex;flex-direction:column;gap:6px}
 #ll .ni a{text-decoration:none}
+#sync{font-size:12px;color:var(--mut);padding:0 8px;align-self:center;white-space:nowrap}
+#sync[data-k="ok"]{color:#30a46c}#sync[data-k="err"]{color:#e5484d}#sync[data-k="busy"]{color:var(--mut)}
 </style>
 </head>
 <body>
@@ -249,19 +251,20 @@ button:disabled{opacity:.45;cursor:not-allowed}
       <button class="tab" data-t="font">Font</button>
       <button class="tab" data-t="layout">Layout</button>
       <button class="tab" data-t="view">View</button>
-      <span id="dn"></span>
+      <span id="dn"></span><span id="sync"></span>
     </div>
     <div class="tp" data-t="file" hidden>
       <div class="g"><div class="gi"><button id="bNew" title="New map">New</button><button id="fOpen" title="Open a map file (Ctrl+O)">Open</button><select id="fRec" aria-label="Recent maps"></select></div><div class="gl">Open</div></div>
       <div class="g"><div class="gi"><button id="fSave" title="Save (Ctrl+S)">Save</button><button id="fSaveAs" title="Save As (Ctrl+Shift+S)">Save As</button><button id="fPack" title="Download the map with all its attachments">Pack Diagram</button></div><div class="gl">Save</div></div>
       <div class="g"><div class="gi"><select id="fImp" aria-label="Import"><option value="">Import…</option><option value="json">JSON map</option><option value="txt">Text / Markdown outline</option></select><button id="fExpImg" title="Export as PNG, SVG or PDF with a preview">Export image / PDF…</button><select id="fExp" aria-label="Export data"><option value="">Export data…</option><option value="json">JSON</option><option value="txt">Text outline</option><option value="md">Markdown</option><option value="all">All maps (backup)</option></select></div><div class="gl">Import / Export</div></div>
       <div class="g"><div class="gi"><button id="fPrint" title="Print (Ctrl+P)">Print</button><button id="fProps">Properties</button><button id="fClose">Close</button></div><div class="gl">Document</div></div>
+      <div class="g" id="fStG"><div class="gi"><button id="fStore" title="Where your maps are saved: a folder on this computer, or Google Drive">Storage&hellip;</button><select id="fFrom" aria-label="Open from"><option value="">Open from&hellip;</option><option value="folder">Saved maps folder</option><option value="drive">Google Drive</option></select></div><div class="gl">Storage</div></div>
       <div class="g" id="fUpdG"><div class="gi"><button id="fUpd" title="Install an update file without reinstalling the program">Update program</button></div><div class="gl">Program</div></div>
     </div>
     <div class="tp" data-t="home">
       <div class="g"><div class="gi"><button id="bUndo">Undo</button><button id="bRedo">Redo</button></div><div class="gl">History</div></div>
       <div class="g"><div class="gi"><button id="bDel">Delete topic</button></div><div class="gl">Edit</div></div>
-      <div class="g"><div class="gi"><button id="bCopy">Copy as text</button></div><div class="gl">Clipboard</div></div>
+      <div class="g"><div class="gi"><button id="bCp" title="Copy the selected topics">Copy</button><button id="bCt" title="Cut the selected topics">Cut</button><button id="bPs" title="Paste topics here, in this map or another one">Paste</button><button id="bCopy">Copy as text</button></div><div class="gl">Clipboard</div></div>
       <div class="g"><div class="gi"><button id="bSearch" title="Search topics and notes (Ctrl+F)">Search</button></div><div class="gl">Find</div></div>
     </div>
     <div class="tp" data-t="insert" hidden>
@@ -369,6 +372,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
       <button class="card" id="stBrowse"><strong>Browse this device</strong><small>Open a map file (.json) from your computer</small></button>
       <button class="card" id="stInsert"><strong>Insert a map</strong><small>Paste map data or an outline to build a map</small></button>
       <button class="card" id="stRecentBtn"><strong>Recent maps</strong><small>Pick from your last opened maps</small></button>
+      <button class="card" id="stFolder"><strong>Saved maps folder</strong><small>Maps kept as files on this computer</small></button>
+      <button class="card" id="stDrive"><strong>Google Drive</strong><small>Open and edit maps directly in Drive</small></button>
     </div>
     <p id="ver"></p>
   </div>
@@ -396,14 +401,14 @@ function sample(){
 }
 let docId,docName='My map',idx={list:[]};
 function rdIdx(){try{const i=JSON.parse(localStorage.getItem('mm-idx'));if(i&&Array.isArray(i.list))idx=i}catch(e){}}
-function touch(){let e=idx.list.find(d=>d.id===docId);if(!e){e={id:docId};idx.list.push(e)}e.name=docName;e.t=Date.now();idx.cur=docId;try{localStorage.setItem('mm-idx',JSON.stringify(idx))}catch(x){}}
+function touch(){let e=idx.list.find(d=>d.id===docId);if(!e){e={id:docId};const ds=defSrc();if(ds!=='browser'){e.src=ds;e.dirty=true}idx.list.push(e)}e.name=docName;e.t=Date.now();idx.cur=docId;try{localStorage.setItem('mm-idx',JSON.stringify(idx))}catch(x){}}
 function load(){
   rdIdx();let r=null;const e=idx.list.find(d=>d.id===idx.cur);
   if(e){try{r=JSON.parse(localStorage.getItem('mm-d-'+e.id));docId=e.id;docName=e.name}catch(x){}}
   if(!r){try{const s=localStorage.getItem(KEY);if(s)r=JSON.parse(s)}catch(x){}docId=uid();docName='My map'}
   root=r||sample();migrate(root);root.collapsed=false;sel=root.id;docName=root.text||docName;touch();
 }
-function save(){try{if(root&&root.text)docName=root.text;localStorage.setItem('mm-d-'+docId,ser(root));touch();return true}catch(e){return false}}
+function save(){try{if(root&&root.text)docName=root.text;localStorage.setItem('mm-d-'+docId,ser(root));touch();queueSync();return true}catch(e){return false}}
 function find(id,n=root,p=null){if(n.id===id)return{n,p};for(const c of n.children){const r=find(id,c,n);if(r)return r}return null}
 const REP=(k,v)=>(k[0]==='_'||k==='x'||k==='y'||k==='w')?undefined:v;
 const ser=(o,sp)=>JSON.stringify(o,REP,sp);
@@ -1519,21 +1524,25 @@ cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientR
 /* ---------- File tab ---------- */
 let impK='',tt;
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2400)}
-function showName(){$('#dn').textContent=docName}
+function showName(){$('#dn').textContent=docName;refreshSyncLabel()}
 function refreshRecent(){
   const s=$('#fRec');s.innerHTML='<option value="">Recent maps…</option>';
   [...idx.list].sort((a,b)=>b.t-a.t).slice(0,10).forEach(d=>{const o=document.createElement('option');o.value=d.id;o.textContent=d.name+(d.id===docId?' (current)':'');s.appendChild(o)});
 }
 function useDoc(id,name,r){closeSearch(true);hideStart();migrate(r);r.collapsed=false;docId=id;docName=r.text||name;root=r;sel=r.id;ms=new Set([sel]);undo=[];redo=[];save();render();panel();fit();showName();refreshRecent()}
 function newMap(){save();const nm=T('New map');useDoc(uid(),nm,mk(nm,'#1d2433'));edit(root.id)}
-function switchDoc(id){
+function switchDocLocal(id){
   const e=idx.list.find(d=>d.id===id);let r=null;if(!e)return;
   try{r=JSON.parse(localStorage.getItem('mm-d-'+id))}catch(x){}
   if(!r){toast('That map could not be opened.');return}
   save();useDoc(id,e.name,r);
 }
 function closeMap(){save();showStart();toast('Map closed')}
-function doSave(){toast(save()?'Saved in this browser':'Browser storage is full, so the map could not be saved')}
+function doSave(){
+  const ok=save(),e=entryOf(docId);
+  if(STORE_OK&&e&&e.src&&e.src!=='browser'){clearTimeout(syncT);syncT=null;pushDoc(docId).then(()=>{const q=entryOf(docId);if(q&&!q.dirty&&!q.conflict)toast('Saved to '+SRC_LABEL[q.src])});return}
+  toast(ok?'Saved in this app':'Storage is full, so the map could not be saved');
+}
 function dialog(title,body,ok,fn,noCancel){
   const d=$('#dlg');d.textContent='';
   const box=document.createElement('div');box.className='db';
@@ -1546,15 +1555,33 @@ function dialog(title,body,ok,fn,noCancel){
   if(i){i.focus();i.select();i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')k.click();if(e.key==='Escape')c.click()}}
 }
 function saveAs(){
-  const b=document.createElement('div'),i=document.createElement('input');i.type='text';i.value=docName+' copy';i.setAttribute('aria-label','New map name');b.appendChild(i);
-  dialog('Save As',b,'Save',()=>{const v=i.value.trim();if(!v)return false;save();const cp=JSON.parse(ser(root));cp.text=v;useDoc(uid(),v,cp);toast('Saved as '+v)});
+  const b=document.createElement('div');b.style.cssText='display:flex;flex-direction:column;gap:10px';
+  const i=document.createElement('input');i.type='text';i.value=docName+' copy';i.setAttribute('aria-label','New map name');b.appendChild(i);
+  let loc=null;
+  if(STORE_OK){
+    loc=document.createElement('select');loc.setAttribute('aria-label','Save to');
+    [['folder','Saved maps folder on this computer'],['choose','Another folder\u2026'],['drive','Google Drive'],['browser','Only inside this app']].forEach(x=>{const o=document.createElement('option');o.value=x[0];o.textContent=x[1];loc.appendChild(o)});
+    loc.value=defSrc();b.appendChild(loc);
+  }
+  dialog('Save As',b,'Save',()=>{
+    const v=i.value.trim();if(!v)return false;
+    const kind=loc?loc.value:'browser';
+    (async()=>{
+      let fld=null;
+      if(kind==='choose'){fld=await window.mmApp.store.chooseFolder(false);if(!fld)return}
+      if(kind==='drive'){let inf=null;try{inf=await window.mmApp.store.info()}catch(x){}if(!inf||!inf.drive.connected){toast('Connect Google Drive first: File, then Storage.');return}}
+      save();const cp=JSON.parse(ser(root));cp.text=v;
+      const src=kind==='choose'?'folder':kind;
+      useDocSrc(uid(),v,cp,src,fld);toast('Saved as '+v);
+    })();
+  });
 }
 function props(){
   const b=document.createElement('div');b.style.cssText='display:flex;flex-direction:column;gap:8px;font-size:14px';
   const i=document.createElement('input');i.type='text';i.value=root.text;i.dir='auto';i.setAttribute('aria-label','Map name');
   let tp=0,nt=0,at=0;all(root,n=>{tp++;nt+=(n.notes||[]).length;at+=(n.notes||[]).reduce((q,x)=>q+(x.files||[]).length,0)});
   const e=idx.list.find(d=>d.id===docId),s=document.createElement('div');s.style.color='var(--mut)';
-  s.textContent=tp+' topics, '+nt+' notes, '+at+' files, about '+Math.round(ser(root).length/1024)+' KB. Last saved '+new Date(e?e.t:Date.now()).toLocaleString()+'.';
+  s.textContent=tp+' topics, '+nt+' notes, '+at+' files, about '+Math.round(ser(root).length/1024)+' KB. Last saved '+new Date(e?e.t:Date.now()).toLocaleString()+'. Location: '+(e&&e.src&&e.src!=='browser'?SRC_LABEL[e.src]+(e.src==='folder'&&e.rid?' ('+e.rid+')':''):'inside this app')+'.';
   b.append(i,s);
   dialog('Properties',b,'Apply',()=>{const v=i.value.trim();if(!v)return false;snap();root.text=v;commit();refreshRecent()});
 }
@@ -1816,7 +1843,7 @@ function renderStart(){
   T.appendChild(card('Blank map','Start from an empty central topic',()=>{hideStart();newMap()},'blank'));
   TPL.forEach(x=>T.appendChild(card(x.n,x.d,()=>{save();useDoc(uid(),x.n,fromTpl(x.t))})));
 }
-const NATIVE=!!window.mmApp,APP_VER=(window.mmApp&&window.mmApp.version)||'2026.11.25.3',IS_APP=location.protocol==='file:'&&!NATIVE;
+const NATIVE=!!window.mmApp,APP_VER=(window.mmApp&&window.mmApp.version)||'2026.12.06',IS_APP=location.protocol==='file:'&&!NATIVE;
 function showStart(){renderStart();$('#ver').textContent='Version '+APP_VER+(NATIVE?'. Updates download by themselves. File, then Check for updates, looks right now.':IS_APP?'. To update the program: File, then Update program, and choose the update file you received.':'');$('#start').hidden=false}
 function hideStart(){$('#start').hidden=true}
 /* ---------- program updates: an update is one small file; no reinstall ---------- */
@@ -1872,7 +1899,7 @@ function showRecent(){
   if(!list.length)b.textContent='No recent maps yet.';
   list.forEach(d=>{
     const r=document.createElement('button');r.className='rec';
-    const a=document.createElement('span');a.textContent=d.name+(d.id===docId?' (current)':'');
+    const a=document.createElement('span');a.textContent=d.name+(d.id===docId?' (current)':'')+(d.src&&d.src!=='browser'?' \u00b7 '+SRC_LABEL[d.src]:'');
     const m=document.createElement('small');m.textContent=new Date(d.t).toLocaleString();
     r.append(a,m);r.onclick=()=>{$('#dlg').hidden=true;if(d.id===docId)hideStart();else switchDoc(d.id)};b.appendChild(r);
   });
@@ -1946,6 +1973,9 @@ const C=[
   ['Mod+Digit0','Fit to window',click('#bFit'),'#bFit'],
   ['KeyV','Select mode (drag to select)',click('#mSel'),'#mSel'],
   ['KeyH','Pan mode (drag to move the map)',click('#mPan'),'#mPan'],
+  ['Mod+KeyC','Copy the selected topics',()=>copyTopics(false),'#bCp'],
+  ['Mod+KeyX','Cut the selected topics',()=>copyTopics(true),'#bCt'],
+  ['Mod+KeyV','Paste topics',()=>pasteTopics(),'#bPs'],
   ['Alt+KeyC','Copy as text',click('#bCopy'),'#bCopy'],
   ['Mod+KeyA','Select all topics',()=>selectAll()],
   ['Mod+ArrowLeft','Select the parent topic',()=>navTo('p')],['Mod+ArrowRight','Select the first child topic',()=>navTo('c')],
@@ -2051,9 +2081,221 @@ $('#cb').addEventListener('change',()=>bcOpen(false));
 bcPop.addEventListener('keydown',e=>{if(e.key==='Escape'){bcOpen(false);bcBtn.focus()}});
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>bcOpen(false)));
 
+/* ---------- copy, cut and paste topics (also from one map to another) ---------- */
+let mmClip=null;
+const nlNorm=t=>String(t).replace(/\r\n/g,'\n').trim();
+function freshCopy(raw){
+  const c=JSON.parse(ser(raw));
+  const w=x=>{
+    x.id=uid();x.ts=Date.now();delete x.dx;delete x.dy;delete x.px;delete x.py;delete x.fl;delete x.fx;delete x.fy;
+    (x.notes||[]).forEach(t=>{t.id=uid();(t.files||[]).forEach(f=>{f.id=uid()})});(x.links||[]).forEach(l=>{l.id=uid()});
+    x.children=x.children||[];x.children.forEach(w);
+  };
+  w(c);return c;
+}
+function copyTopics(cut){
+  if(noSel||!ms.size){toast('Select a topic first.');return}
+  const ts=tops();if(!ts.length)return;
+  const items=ts.map(n=>JSON.parse(ser(n)));
+  mmClip={items,text:items.map(i=>asText(i)).join('')};
+  try{navigator.clipboard.writeText(mmClip.text)}catch(e){}
+  const k=ts.length,hasRoot=ts.some(n=>n===root);
+  if(cut&&!hasRoot)del();
+  toast((cut&&!hasRoot?'Cut ':'Copied ')+k+' topic'+(k>1?'s':'')+(cut&&hasRoot?' (the central topic cannot be cut)':'')+'. Select a topic and paste.');
+}
+async function pasteTopics(){
+  let txt=null;try{txt=await navigator.clipboard.readText()}catch(e){}
+  let items=null;
+  if(mmClip&&(txt===null||nlNorm(txt)===nlNorm(mmClip.text)||!txt.trim()))items=mmClip.items;
+  else if(txt&&txt.trim()){const top=parseOutline(txt);if(top.length)items=top.map(x=>JSON.parse(ser(x)))}
+  else if(mmClip)items=mmClip.items;
+  if(!items||!items.length){toast('Nothing to paste.');return}
+  insertTopics(items);
+}
+function insertTopics(items){
+  const host=noSel?root:find(sel).n;
+  snap();const pre=posMap();host.collapsed=false;
+  const made=items.map(raw=>freshCopy(raw));
+  made.forEach((n,i)=>{
+    const c=host===root?PAL[(host.children.filter(k=>!k.fl).length+i)%PAL.length]:host.color;
+    const w=x=>{x.color=c;x.children.forEach(w)};w(n);host.children.push(n);
+  });
+  sel=made[0].id;ms=new Set(made.map(x=>x.id));noSel=false;selRel=null;
+  layout();pinExisting(pre);layout();
+  made.forEach(n=>settle(n));
+  moversNext=new Set(made.map(x=>x.id));commit();
+  toast('Pasted '+made.length+' topic'+(made.length>1?'s':'')+'.');
+}
+$('#bCp').onclick=()=>copyTopics(false);$('#bCt').onclick=()=>copyTopics(true);$('#bPs').onclick=()=>pasteTopics();
+
+/* ---------- where maps are kept: inside the app, a folder, or Google Drive ---------- */
+const STORE_OK=!!(window.mmApp&&window.mmApp.store);
+const SRC_LABEL={browser:'inside the app',folder:'folder',drive:'Google Drive'};
+let stInfoC=null,syncT=null,skipSync=false;
+const inflight=new Set();
+const entryOf=id=>idx.list.find(d=>d.id===id);
+function defSrc(){return STORE_OK&&stInfoC?stInfoC.defaultSrc:'browser'}
+function setSync(t,k){const el=$('#sync');if(!el)return;el.textContent=t;el.dataset.k=k||''}
+function persistIdx(){try{localStorage.setItem('mm-idx',JSON.stringify(idx))}catch(x){}}
+function refreshSyncLabel(){
+  const e=entryOf(docId);
+  if(!STORE_OK||!e||!e.src||e.src==='browser'){setSync('','');return}
+  if(e.conflict)setSync('Changed elsewhere','err');
+  else if(e.dirty)setSync(syncT||inflight.has(e.id)?'Saving\u2026':'Not saved to '+SRC_LABEL[e.src]+' yet','busy');
+  else setSync('Saved \u00b7 '+SRC_LABEL[e.src],'ok');
+}
+function queueSync(){
+  if(!STORE_OK||skipSync)return;
+  const e=entryOf(docId);if(!e||!e.src||e.src==='browser')return;
+  e.dirty=true;persistIdx();clearTimeout(syncT);setSync('Saving\u2026','busy');
+  syncT=setTimeout(()=>{syncT=null;pushDoc(docId)},1500);
+}
+async function pushDoc(id,force){
+  const e=entryOf(id);if(!STORE_OK||!e||!e.src||e.src==='browser')return;
+  if(inflight.has(id)){e.again=true;return}
+  let cached=null;try{cached=localStorage.getItem('mm-d-'+id)}catch(x){}
+  if(!cached)return;
+  inflight.add(id);
+  try{
+    if(id===docId)setSync('Saving\u2026','busy');
+    const payload='{"mm":1,"name":'+JSON.stringify(e.name)+',"root":'+cached+'}';
+    const r=await window.mmApp.store.write(e.src,{rid:e.rid||null,name:e.name,data:payload,rev:force?null:(e.rev||null),root:e.root||null});
+    if(r.conflict){e.conflict=true;persistIdx();refreshSyncLabel();conflictDlg(e);return}
+    e.rid=r.rid;e.rev=r.rev;e.dirty=false;delete e.conflict;delete e.root;persistIdx();
+    if(id===docId)refreshSyncLabel();
+  }catch(err){
+    if(id===docId)setSync('Not saved \u00b7 '+String(err&&err.message||err).slice(0,70),'err');
+    clearTimeout(syncT);syncT=setTimeout(()=>{syncT=null;pushDoc(id)},20000);
+  }finally{
+    inflight.delete(id);
+    if(e.again){e.again=false;pushDoc(id)}
+  }
+}
+function conflictDlg(e){
+  const b=document.createElement('div');b.style.cssText='display:flex;flex-direction:column;gap:10px;font-size:14px';
+  const t=document.createElement('div');t.textContent='"'+e.name+'" was changed in '+SRC_LABEL[e.src]+' after you opened it. What should happen?';b.appendChild(t);
+  const btn=(txt,fn)=>{const x=document.createElement('button');x.textContent=txt;x.onclick=()=>{$('#dlg').hidden=true;fn()};return x};
+  b.append(
+    btn('Keep my version (replace the other one)',()=>pushDoc(e.id,true)),
+    btn('Load the other version (my unsaved changes are dropped)',async()=>{
+      try{const r=await window.mmApp.store.read(e.src,e.rid);const o=JSON.parse(r.data),rt=norm(o.root||o);if(!rt)throw new Error('not a map');migrate(rt);
+        localStorage.setItem('mm-d-'+e.id,ser(rt));e.rev=r.rev;e.dirty=false;delete e.conflict;persistIdx();skipSync=true;try{switchDocLocal(e.id)}finally{skipSync=false}refreshSyncLabel()}
+      catch(x){toast('Could not load it: '+String(x.message||x).slice(0,100))}
+    })
+  );
+  dialog('Changed elsewhere',b,'Decide later',()=>{},true);
+}
+function useDocSrc(id,name,r,src,fld){
+  if(src&&src!=='browser'){idx.list.push({id,name,t:Date.now(),src,root:fld||undefined,dirty:true});persistIdx()}
+  useDoc(id,name,r);
+}
+async function openRemote(src,rid,hint){
+  try{
+    toast('Opening\u2026');
+    const r=await window.mmApp.store.read(src,rid);
+    const o=JSON.parse(r.data),rt=norm(o.root||o);if(!rt)throw new Error('This file is not a mind map.');
+    migrate(rt);
+    let e=idx.list.find(d=>d.src===src&&d.rid===rid);const id=e?e.id:uid();
+    try{localStorage.setItem('mm-d-'+id,ser(rt))}catch(x){toast('Storage is full. Remove some media from your notes and try again.');return}
+    if(!e){e={id,name:rt.text||o.name||hint||r.name,t:Date.now(),src,rid};idx.list.push(e)}
+    e.rev=r.rev;e.dirty=false;delete e.conflict;e.name=rt.text||e.name;persistIdx();
+    skipSync=true;try{switchDocLocal(id)}finally{skipSync=false}
+    refreshSyncLabel();
+  }catch(err){toast('Could not open it: '+String(err&&err.message||err).slice(0,120))}
+}
+async function switchDoc(id){
+  const e=entryOf(id);
+  if(STORE_OK&&e&&e.src&&e.src!=='browser'&&e.rid&&!e.dirty){
+    try{
+      const r=await window.mmApp.store.read(e.src,e.rid);
+      if(String(r.rev)!==String(e.rev)){
+        const o=JSON.parse(r.data),rt=norm(o.root||o);
+        if(rt){migrate(rt);localStorage.setItem('mm-d-'+id,ser(rt));e.rev=r.rev;persistIdx()}
+      }
+    }catch(err){toast('Could not reach '+SRC_LABEL[e.src]+'. Opening your last saved copy.')}
+  }
+  skipSync=true;try{switchDocLocal(id)}finally{skipSync=false}
+  refreshSyncLabel();
+}
+async function openFrom(src,rootPath){
+  if(!STORE_OK)return;
+  let items;
+  try{toast('Loading\u2026');items=await window.mmApp.store.list(src,rootPath||null)}catch(err){toast(String(err&&err.message||err).slice(0,140));return}
+  const b=document.createElement('div');b.style.cssText='display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow:auto';
+  if(!items.length)b.textContent=src==='drive'?'No maps in your Google Drive "Mind Maps" folder yet.':'No maps in this folder yet.';
+  items.forEach(it=>{
+    const r=document.createElement('button');r.className='rec';
+    const a=document.createElement('span');a.textContent=it.name;
+    const m=document.createElement('small');m.textContent=new Date(it.t).toLocaleString();
+    r.append(a,m);r.onclick=()=>{$('#dlg').hidden=true;openRemote(src,it.rid,it.name)};b.appendChild(r);
+  });
+  if(src==='folder'){
+    const o=document.createElement('button');o.textContent='Choose another folder\u2026';
+    o.onclick=async()=>{const p=await window.mmApp.store.chooseFolder(false);if(p){$('#dlg').hidden=true;openFrom('folder',p)}};b.appendChild(o);
+  }
+  dialog(src==='drive'?'Maps in Google Drive':'Maps in the folder',b,'Close',()=>{},true);
+}
+async function showStorage(){
+  const box=document.createElement('div');box.style.cssText='display:flex;flex-direction:column;gap:14px;font-size:14px';
+  const note=t=>{const d=document.createElement('div');d.textContent=t;d.style.cssText='color:var(--mut);font-size:13px';return d};
+  const mkBtn=(t,fn)=>{const x=document.createElement('button');x.textContent=t;x.onclick=fn;return x};
+  if(!STORE_OK){
+    box.appendChild(note('Saving to a folder or to Google Drive works in the installed Windows app. In this page, maps are saved inside the browser.'));
+    dialog('Storage',box,'Close',()=>{},true);return;
+  }
+  let inf;try{inf=await window.mmApp.store.info()}catch(e){toast('Could not read the storage settings.');return}
+  stInfoC=inf;
+  const sw=document.createElement('div');sw.style.cssText='display:flex;flex-direction:column;gap:6px';
+  const sl=document.createElement('strong');sl.textContent='New maps are saved to';
+  const ss=document.createElement('select');[['folder','A folder on this computer'],['drive','Google Drive'],['browser','Only inside this app']].forEach(x=>{const o=document.createElement('option');o.value=x[0];o.textContent=x[1];ss.appendChild(o)});
+  ss.value=inf.defaultSrc;
+  ss.onchange=async()=>{try{await window.mmApp.store.setDefault(ss.value);stInfoC=await window.mmApp.store.info()}catch(e){toast('Could not change it.')}};
+  sw.append(sl,ss);
+  const fw=document.createElement('div');fw.style.cssText='display:flex;flex-direction:column;gap:6px';
+  const fl=document.createElement('strong');fl.textContent='Folder on this computer';
+  const fp=document.createElement('div');fp.textContent=inf.root;fp.style.cssText='font-size:13px;word-break:break-all';
+  const fr=document.createElement('div');fr.style.cssText='display:flex;gap:6px;flex-wrap:wrap';
+  fr.append(
+    mkBtn('Choose another folder\u2026',async()=>{const p=await window.mmApp.store.chooseFolder(true);if(p){stInfoC=await window.mmApp.store.info();fp.textContent=p;ss.value='folder'}}),
+    mkBtn('Open this folder',()=>window.mmApp.store.openFolder())
+  );
+  fw.append(fl,fp,fr,note('Every map is a file ending in .mindmap, named after the map. A folder synced by OneDrive or Dropbox also works.'));
+  const dv=document.createElement('div');dv.style.cssText='display:flex;flex-direction:column;gap:8px';
+  const field=ph=>{const x=document.createElement('input');x.type='text';x.placeholder=ph;x.setAttribute('aria-label',ph);x.autocomplete='off';return x};
+  const renderDrive=()=>{
+    dv.textContent='';const d=inf.drive;
+    const t=document.createElement('strong');t.textContent='Google Drive';dv.appendChild(t);
+    if(d.connected){
+      dv.appendChild(note('Connected'+(d.email?' as '+d.email:'')+'. Maps live in a Drive folder named "Mind Maps", and every change is saved straight into the same file there.'));
+      dv.appendChild(mkBtn('Disconnect',async()=>{try{inf.drive=await window.mmApp.store.driveDisconnect()}catch(e){}renderDrive()}));
+    }else if(d.hasCreds){
+      dv.appendChild(note('Ready. Your browser will open so you can allow access.'));
+      const c=mkBtn('Connect Google Drive',async()=>{c.disabled=true;c.textContent='Waiting for Google\u2026';try{inf.drive=await window.mmApp.store.driveConnect();toast('Google Drive is connected.')}catch(e){toast(String(e&&e.message||e).slice(0,160))}renderDrive()});
+      dv.append(c,mkBtn('Change the Google keys',()=>{inf.drive={...d,hasCreds:false};renderDrive()}));
+    }else{
+      dv.appendChild(note('Google Drive needs your own free Google keys (a Client ID and a Client secret). The steps are in the guide GOOGLE-DRIVE-AR.md that came with the program. Paste them here once:'));
+      const a=field('Client ID'),b2=field('Client secret');
+      dv.append(a,b2,mkBtn('Save the keys',async()=>{
+        if(!a.value.trim()||!b2.value.trim()){toast('Enter both values.');return}
+        try{inf.drive=await window.mmApp.store.driveSaveCreds(a.value,b2.value)}catch(e){toast('Could not save the keys.')}renderDrive();
+      }));
+    }
+  };
+  renderDrive();
+  box.append(sw,fw,dv);
+  dialog('Storage',box,'Close',()=>{},true);$('#dlg .db').classList.add('wide');
+}
+function initStore(){
+  if(!STORE_OK){$('#fStG').hidden=true;$('#stFolder').hidden=true;$('#stDrive').hidden=true;return}
+  window.mmApp.store.info().then(i=>{stInfoC=i;idx.list.forEach(e=>{if(e.src&&e.src!=='browser'&&e.dirty)pushDoc(e.id)});refreshSyncLabel()}).catch(()=>{});
+}
+$('#fStore').onclick=showStorage;
+$('#fFrom').onchange=e=>{const v=e.target.value;e.target.value='';if(v)openFrom(v)};
+$('#stFolder').onclick=()=>openFrom('folder');$('#stDrive').onclick=()=>openFrom('drive');
+
 window.addEventListener('resize',fit);
 
-load();render();panel();fit();showName();refreshRecent();showStart();
+load();render();panel();fit();showName();refreshRecent();showStart();initStore();
 try{localStorage.removeItem('mm-boot');if(localStorage.getItem('mm-upd-fail')){localStorage.removeItem('mm-upd-fail');toast('The last update could not start, so the built-in version was restored.')}}catch(e){}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{render();fit()}).catch(()=>{});
 </script>
