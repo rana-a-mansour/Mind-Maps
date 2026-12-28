@@ -2299,5 +2299,6 @@ load();render();panel();fit();showName();refreshRecent();showStart();initStore()
 try{localStorage.removeItem('mm-boot');if(localStorage.getItem('mm-upd-fail')){localStorage.removeItem('mm-upd-fail');toast('The last update could not start, so the built-in version was restored.')}}catch(e){}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{render();fit()}).catch(()=>{});
 </script>
+<script src="file-menu.js"></script>
 </body>
 </html>
