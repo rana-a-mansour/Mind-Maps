@@ -135,7 +135,7 @@ function createDrive({ settings, fetch, openExternal, protect, unprotect }) {
           code_challenge: challenge,
           code_challenge_method: "S256",
           access_type: "offline",
-          prompt: "consent",
+          prompt: "select_account consent",
           state,
         });
         openExternal("https://accounts.google.com/o/oauth2/v2/auth?" + q.toString());
@@ -276,7 +276,20 @@ function createDrive({ settings, fetch, openExternal, protect, unprotect }) {
     return true;
   };
 
-  return { folders, makeFolder, useFolder, share, status, saveCreds, connect, disconnect, list, read, write };
+  // Copies an exported file (text or bytes) into one of the app's folders.
+  async function upload(name, data, folder) {
+    const boundary = "mm" + crypto.randomBytes(8).toString("hex");
+    const body = Buffer.concat([
+      Buffer.from("--" + boundary + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" + JSON.stringify({ name, parents: [folder] }) +
+        "\r\n--" + boundary + "\r\nContent-Type: application/octet-stream\r\n\r\n"),
+      Buffer.from(data),
+      Buffer.from("\r\n--" + boundary + "--"),
+    ]);
+    await json(await api(UPLOAD + "?uploadType=multipart&fields=id", { method: "POST", headers: { "Content-Type": "multipart/related; boundary=" + boundary }, body }));
+    return true;
+  }
+
+  return { upload, folders, makeFolder, useFolder, share, status, saveCreds, connect, disconnect, list, read, write };
 }
 
 module.exports = { createDrive };

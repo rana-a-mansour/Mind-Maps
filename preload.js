@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld("mmApp", {
     chooseFolder: (makeDefault) => call("store:chooseFolder", !!makeDefault),
     openFolder: () => call("store:openFolder"),
     saveDialog: (name) => call("store:saveDialog", name),
+    driveUpload: (name, data, folder) => call("store:driveUpload", name, data, folder),
     driveFolders: () => call("store:driveFolders"),
     driveMakeFolder: (name) => call("store:driveMakeFolder", name),
     driveUseFolder: (id) => call("store:driveUseFolder", id),

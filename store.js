@@ -25,6 +25,9 @@ function registerStore({ app, ipcMain, dialog, shell, safeStorage, getWindow }) 
   };
   const drive = createDrive({ settings, fetch: (...a) => fetch(...a), openExternal: (u) => shell.openExternal(u), protect, unprotect });
 
+  const google = require("./google-config");
+  if (google.clientId && (settings.get().drive || {}).clientId !== google.clientId) drive.saveCreds(google.clientId, google.clientSecret);
+
   const handle = (name, fn) =>
     ipcMain.handle(name, async (_event, ...args) => {
       try {
@@ -63,6 +66,7 @@ function registerStore({ app, ipcMain, dialog, shell, safeStorage, getWindow }) 
     settings.set({ keep: [...(settings.get().keep || []), path.resolve(r.filePath)] });
     return r.filePath;
   });
+  handle("store:driveUpload", (name, data, folder) => drive.upload(name, data, folder));
   handle("store:driveFolders", () => drive.folders());
   handle("store:driveMakeFolder", (name) => drive.makeFolder(name));
   handle("store:driveUseFolder", (id) => drive.useFolder(id));

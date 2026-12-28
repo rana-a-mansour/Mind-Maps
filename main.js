@@ -88,7 +88,7 @@ if (!app.requestSingleInstanceLock()) {
     }
   });
   ipcMain.handle("update:install", () => {
-    autoUpdater.quitAndInstall(false, true);
+    autoUpdater.quitAndInstall(true, true);
   });
 
   app.whenReady().then(() => {
