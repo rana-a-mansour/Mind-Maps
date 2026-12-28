@@ -237,7 +237,22 @@ function createDrive({ settings, fetch, openExternal, protect, unprotect }) {
     return { rid: j.id, rev: String(j.version), t: Date.parse(j.modifiedTime) || 0 };
   }
 
-  return { status, saveCreds, connect, disconnect, list, read, write };
+  // Adds an editor (when an email is given) and returns the file's link.
+  async function share(id, email) {
+    const url = API + "/" + encodeURIComponent(id);
+    if (email) {
+      await json(
+        await api(url + "/permissions?sendNotificationEmail=true", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type: "user", role: "writer", emailAddress: String(email) }),
+        })
+      );
+    }
+    return (await json(await api(url + "?fields=webViewLink"))).webViewLink;
+  }
+
+  return { share, status, saveCreds, connect, disconnect, list, read, write };
 }
 
 module.exports = { createDrive };

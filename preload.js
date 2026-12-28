@@ -22,6 +22,7 @@ contextBridge.exposeInMainWorld("mmApp", {
     setDefault: (kind) => call("store:setDefault", kind),
     chooseFolder: (makeDefault) => call("store:chooseFolder", !!makeDefault),
     openFolder: () => call("store:openFolder"),
+    share: (rid, email) => call("store:share", rid, email),
     list: (src, root) => call("store:list", src, root || null),
     read: (src, rid) => call("store:read", src, rid),
     write: (src, payload) => call("store:write", src, payload),

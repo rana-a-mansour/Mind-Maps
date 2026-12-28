@@ -51,6 +51,7 @@ function registerStore({ app, ipcMain, dialog, shell, safeStorage, getWindow }) 
   handle("store:list", (src, root) => (src === "drive" ? drive.list() : files.list(root)));
   handle("store:read", (src, rid) => (src === "drive" ? drive.read(rid) : files.read(rid)));
   handle("store:write", (src, payload) => (src === "drive" ? drive.write(payload) : files.write(payload)));
+  handle("store:share", (rid, email) => drive.share(rid, email));
   handle("store:driveSaveCreds", (id, secret) => drive.saveCreds(id, secret));
   handle("store:driveConnect", () => drive.connect());
   handle("store:driveDisconnect", () => drive.disconnect());
