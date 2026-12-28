@@ -1,7 +1,7 @@
 "use strict";
 const path = require("path");
 const { createSettings } = require("./settings");
-const { createFiles } = require("./files");
+const { createFiles, safeName } = require("./files");
 const { createDrive } = require("./drive");
 
 // Connects the page to the folder and Google Drive storage. Every answer is {ok,value} or {ok:false,error}.
@@ -51,6 +51,21 @@ function registerStore({ app, ipcMain, dialog, shell, safeStorage, getWindow }) 
   handle("store:list", (src, root) => (src === "drive" ? drive.list() : files.list(root)));
   handle("store:read", (src, rid) => (src === "drive" ? drive.read(rid) : files.read(rid)));
   handle("store:write", (src, payload) => (src === "drive" ? drive.write(payload) : files.write(payload)));
+  handle("store:saveDialog", async (name) => {
+    const r = await dialog.showSaveDialog(getWindow(), {
+      title: "Save As",
+      defaultPath: path.join(files.currentRoot(), safeName(name) + ".mindmap"),
+      filters: [{ name: "Mind Map", extensions: ["mindmap"] }],
+    });
+    if (r.canceled || !r.filePath) return null;
+    files.addRoot(path.dirname(r.filePath));
+    // Keep the file name the user typed, even when the map has another title.
+    settings.set({ keep: [...(settings.get().keep || []), path.resolve(r.filePath)] });
+    return r.filePath;
+  });
+  handle("store:driveFolders", () => drive.folders());
+  handle("store:driveMakeFolder", (name) => drive.makeFolder(name));
+  handle("store:driveUseFolder", (id) => drive.useFolder(id));
   handle("store:share", (rid, email) => drive.share(rid, email));
   handle("store:driveSaveCreds", (id, secret) => drive.saveCreds(id, secret));
   handle("store:driveConnect", () => drive.connect());

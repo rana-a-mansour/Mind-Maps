@@ -82,7 +82,8 @@ function createFiles(settings, defaultRoot) {
           if (rev && revOf(st) !== String(rev)) return { conflict: true, remote: { t: st.mtimeMs } };
         }
         const wanted = path.join(dir, base + EXT);
-        target = path.resolve(wanted) === cur ? cur : unique(dir, base, cur);
+        const kept = (settings.get().keep || []).includes(cur);
+        target = kept || path.resolve(wanted) === cur ? cur : unique(dir, base, cur);
       } else {
         target = unique(dir, base);
       }

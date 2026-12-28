@@ -200,8 +200,7 @@ function createDrive({ settings, fetch, openExternal, protect, unprotect }) {
   }
 
   async function list() {
-    const f = await ensureFolder();
-    const q = "'" + f + "' in parents and trashed=false";
+    const q = "mimeType='application/json' and trashed=false";
     const j = await json(
       await api(API + "?" + new URLSearchParams({ q, fields: "files(id,name,modifiedTime,version)", orderBy: "modifiedTime desc", pageSize: "200" }).toString())
     );
@@ -252,7 +251,32 @@ function createDrive({ settings, fetch, openExternal, protect, unprotect }) {
     return (await json(await api(url + "?fields=webViewLink"))).webViewLink;
   }
 
-  return { share, status, saveCreds, connect, disconnect, list, read, write };
+  async function folders() {
+    const q = "mimeType='" + MIME_FOLDER + "' and trashed=false";
+    const j = await json(await api(API + "?" + new URLSearchParams({ q, fields: "files(id,name)", pageSize: "100" }).toString()));
+    return j.files || [];
+  }
+
+  // Reuses a folder of the same name, otherwise creates it.
+  async function makeFolder(name) {
+    const found = (await folders()).find((f) => f.name === name);
+    if (found) return found.id;
+    const made = await json(
+      await api(API + "?fields=id", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: String(name), mimeType: MIME_FOLDER }),
+      })
+    );
+    return made.id;
+  }
+
+  const useFolder = (id) => {
+    keep({ folderId: id });
+    return true;
+  };
+
+  return { folders, makeFolder, useFolder, share, status, saveCreds, connect, disconnect, list, read, write };
 }
 
 module.exports = { createDrive };
