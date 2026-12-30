@@ -7,7 +7,7 @@ const sel=(o,v)=>{const s=el('select',{},...o.map(([value,textContent])=>el('opt
 const auto=()=>localStorage.getItem('mm-auto')!=='0';
 const cur=()=>entryOf(docId);
 const linked=e=>!!(e&&e.src&&e.src!=='browser');
-const isSaved=e=>!!(e&&(e.saved||e.rid));
+const isSaved=e=>!!(e&&e.rid);
 document.head.append(el('style',{textContent:`
 #otabs{display:flex;justify-content:flex-start;gap:2px;overflow-x:auto;padding:4px 6px 0;direction:ltr}
 #otabs>div{display:flex;border:1px solid #8886;border-bottom:0;border-radius:8px 8px 0 0;white-space:nowrap;opacity:.65;flex:none}
@@ -19,14 +19,14 @@ document.head.append(el('style',{textContent:`
 .fm button.x{flex:none}
 .fm button:hover{background:#8883}
 .fm hr{border:0;border-top:1px solid #8885;margin:3px 0}
-.sw{width:34px;height:18px;border-radius:9px;background:#888;position:relative;transition:background .2s}
-.sw::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .2s}
-.sw.on{background:#22c55e}.sw.on::after{left:18px}
+.tgl{width:34px;height:18px;border-radius:9px;background:#888;position:relative;flex:none;transition:background .2s}
+.tgl::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .2s}
+.tgl.on{background:#22c55e}.tgl.on::after{left:18px}
 .fm-col{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow:auto;font-size:14px}`}));
 
 /* home, open maps bar, closing and forgetting */
 const api=()=>window.mmApp.store;
-let open=[],closed=localStorage.getItem('mm-closed');try{open=JSON.parse(localStorage.getItem('mm-tabs'))||[]}catch(x){}
+let open=[],closed=docId;localStorage.setItem('mm-closed',docId);
 const bar=el('div',{id:'otabs'});$('#bar').prepend(bar);
 const atHome=()=>!$('#start').hidden;
 function draw(){
@@ -61,72 +61,113 @@ const oSync=queueSync;
 queueSync=()=>{const e=cur();if(skipSync||!linked(e))return;
   if(auto()&&isSaved(e))return oSync();
   e.dirty=true;persistIdx();refreshSyncLabel()};
-function moveTo(src,rid,done){
-  const e=cur();save();Object.assign(e,{src,rid,rev:null,saved:true,dirty:true});delete e.root;delete e.conflict;persistIdx();pushDoc(docId);done&&done();
+const lossyNote=f=>MMF.keepsAll(f)?'':' This format keeps the topic text only; notes, colours and layout stay in the app. Use .mindmap to keep everything.';
+async function picture(fmt){
+  const o=Object.assign({},EXD,{fmt,scope:'all'}),b=buildExport(o);
+  if(fmt==='svg')return b.svg;
+  const c=await rasterize(b,o.q,fmt==='pdf');
+  if(fmt==='png')return new Uint8Array(await(await toBlob(c,'image/png')).arrayBuffer());
+  const jpg=new Uint8Array(await(await toBlob(c,'image/jpeg',.95)).arrayBuffer());
+  return new Uint8Array(await makePDF(jpg,c.width,c.height,b.w*.75,b.h*.75).arrayBuffer());
 }
-async function toDevice(done){
-  const p=await api().saveDialog(cur().name);if(p)moveTo('folder',p,done);
+const contents=async fmt=>MMF.isPicture(fmt)?picture(fmt):MMF.encode(fmt,docName,JSON.parse(ser(root)));
+// From now on the map lives in this file, in this format.
+function link(id,src,rid,rev,fmt){
+  const e=entryOf(id);if(!e)return;
+  idx.list.forEach(x=>{if(x!==e&&x.src===src&&x.rid===rid){delete x.rid;delete x.src;delete x.saved;x.dirty=false}});
+  Object.assign(e,{src,rid,rev,fmt,saved:true,dirty:false});delete e.conflict;delete e.root;delete e.from;persistIdx();
+  if(id===docId)refreshSyncLabel();
 }
-async function pickFolder(then){
+// copyOnly: "Export As", which never changes where the map itself is saved.
+async function toDevice(done,copyOnly){
+  try{
+    save();const id=docId;
+    const p=await api().saveDialog({name:docName,formats:MMF.ALL,current:(!copyOnly&&cur().fmt)||(copyOnly?'png':'mindmap')});
+    if(!p||id!==docId)return;
+    const own=!copyOnly&&MMF.isDoc(p.ext);
+    if(own){clearTimeout(syncT);syncT=null}
+    const before=ser(root),r=await api().write('folder',{rid:p.path,data:await contents(p.ext),fresh:true});
+    if(own){link(id,'folder',r.rid,r.rev,p.ext);if(ser(root)!==before)queueSync();toast('Saved to '+r.rid+'.'+lossyNote(p.ext));done&&done()}
+    else toast('A copy was saved to '+r.rid+'.'+(copyOnly?'':' Pictures cannot be edited, so your map is not linked to it.'));
+  }catch(x){toast('Could not save: '+x.message)}
+}
+// One window for the Drive folder, the name and the format together.
+async function toDrive(done,copyOnly){
+  if(!STORE_OK){toast('Google Drive works in the installed app.');return}
   try{
     if(!(await api().info()).drive.connected){
-      dialog('Google Drive is not connected',col('Connect Google Drive first, then choose a folder.'),'Connect now',()=>{setTimeout(()=>connect(()=>pickFolder(then)))});return;
+      dialog('Google Drive is not connected',col('Connect Google Drive first, then save.'),'Connect now',()=>{setTimeout(()=>connect(()=>toDrive(done,copyOnly)))});return;
     }
     const list=await api().driveFolders();
-    const s=sel([...list.map(f=>[f.id,f.name]),['','+ New folder…']],list[0]?list[0].id:'');
-    const n=el('input',{type:'text',placeholder:'New folder name'});n.hidden=!!s.value;s.onchange=()=>n.hidden=!!s.value;
-    dialog('Save to Google Drive',col(el('label',{},'Folder ',s),n),'Save',()=>{
-      if(!s.value&&!n.value.trim())return false;
-      (async()=>{try{await then(s.value||await api().driveMakeFolder(n.value.trim()))}catch(x){toast(x.message)}})();
+    const where=sel([...list.map(f=>[f.id,f.name]),['','+ New folder…']],list[0]?list[0].id:'');
+    const folderName=el('input',{type:'text',placeholder:'New folder name'});folderName.hidden=!!where.value;where.onchange=()=>folderName.hidden=!!where.value;
+    const name=el('input',{type:'text',value:docName,dir:'auto'});
+    const type=sel(MMF.ALL.map(f=>[f[0],MMF.label(f[0])]),cur().fmt||'mindmap');
+    dialog('Save to Google Drive',col(el('label',{},'Name ',name),el('label',{},'Folder ',where),folderName,el('label',{},'Format ',type)),'Save',()=>{
+      if(!name.value.trim()||(!where.value&&!folderName.value.trim()))return false;
+      const fmt=type.value,id=docId;
+      (async()=>{try{
+        save();const folder=where.value||await api().driveMakeFolder(folderName.value.trim()),own=!copyOnly&&MMF.isDoc(fmt);
+        if(own){clearTimeout(syncT);syncT=null}
+        const before=ser(root),r=await api().write('drive',{rid:null,name:name.value.trim()+'.'+fmt,folder,data:await contents(fmt)});
+        if(own){link(id,'drive',r.rid,r.rev,fmt);if(ser(root)!==before)queueSync();toast('Saved to Google Drive.'+lossyNote(fmt));done&&done()}
+        else toast('A copy was saved to Google Drive.');
+      }catch(x){toast('Could not save: '+x.message)}})();
     });
   }catch(x){toast(x.message)}
 }
-const toDrive=done=>pickFolder(async id=>{await api().driveUseFolder(id);moveTo('drive',null,done)});
 
-/* other file formats */
-const xe=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const tree=(n,f)=>f(n,n.children.map(c=>tree(c,f)).join(''));
-function zip(files){
-  const enc=new TextEncoder(),out=[],dir=[];let at=0;
-  const crc=b=>{let c=~0;for(const x of b){c^=x;for(let k=0;k<8;k++)c=c>>>1^(0xEDB88320&-(c&1))}return ~c>>>0};
-  const rec=a=>{const b=[];a.forEach(([v,n])=>{for(let i=0;i<n;i++)b.push(v>>>(8*i)&255)});return new Uint8Array(b)};
-  for(const [name,text] of files){
-    const n=enc.encode(name),d=enc.encode(text),mid=[[20,2],[0x800,2],[0,2],[0,2],[33,2],[crc(d),4],[d.length,4],[d.length,4],[n.length,2],[0,2]];
-    const local=rec([[0x04034b50,4],...mid]);out.push(local,n,d);
-    dir.push(rec([[0x02014b50,4],[20,2],...mid,[0,2],[0,2],[0,2],[0,4],[at,4]]),n);at+=local.length+n.length+d.length;
-  }
-  const size=dir.reduce((q,x)=>q+x.length,0);
-  return new Uint8Array([...out,...dir,rec([[0x06054b50,4],[0,4],[files.length,2],[files.length,2],[size,4],[at,4],[0,2]])].flatMap(x=>[...x]));
+/* opening */
+const openFiles=async paths=>{for(const p of paths||[]){$('#dlg').hidden=true;await openRemote('folder',p)}};
+// without the installed app (plain browser), files are read directly
+function readFiles(list){
+  [...list].forEach(async f=>{try{
+    const got=await MMF.decode(f.name.split('.').pop(),new Uint8Array(await f.arrayBuffer()),f.name.replace(/\.[^.]+$/,''));
+    if(got.maps)restoreBackup(got.maps);else{save();useDoc(uid(),got.name,got.root)}
+  }catch(x){toast('Could not open '+f.name+': '+x.message)}});
 }
-const xm=n=>({id:n.id,title:n.text,children:{attached:n.children.map(xm)}});
-const FORMATS=[
-  ['json','JSON',()=>JSON.stringify({mm:1,name:docName,root:JSON.parse(ser(root))},null,2)],
-  ['xmind','XMind',()=>zip([['content.json',JSON.stringify([{id:'sheet1',class:'sheet',title:docName,rootTopic:xm(root)}])],['metadata.json','{}'],['manifest.json','{"file-entries":{"content.json":{},"metadata.json":{}}}']])],
-  ['mm','FreeMind',()=>'<map version="1.0.1">'+tree(root,(n,k)=>`<node TEXT="${xe(n.text)}">${k}</node>`)+'</map>'],
-  ['opml','OPML',()=>'<?xml version="1.0" encoding="UTF-8"?><opml version="2.0"><body>'+tree(root,(n,k)=>`<outline text="${xe(n.text)}">${k}</outline>`)+'</body></opml>'],
-  ['md','Markdown',()=>asText(root)],
-  ['txt','Text',()=>asText(root).replace(/^( *)- /gm,'$1')],
-  ['csv','CSV (Excel)',()=>{const rows=[['Level','Topic','Parent']],w=(n,d,p)=>{rows.push([d,n.text,p]);n.children.forEach(c=>w(c,d+1,n.text))};w(root,0,'');return '\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\r\n')}],
-  ['html','Web page',()=>'<!DOCTYPE html><meta charset="utf-8"><ul dir="auto">'+tree(root,(n,k)=>`<li>${xe(n.text)}${k?'<ul>'+k+'</ul>':''}</li>`)+'</ul>']
-];
-const fileName=ext=>docName.replace(/[<>:"\/\\|?*\n]/g,'-')+'.'+ext;
-function toFile([ext,,make]){el('a',{href:URL.createObjectURL(new Blob([make()])),download:fileName(ext)}).click()}
-function toCloud([ext,,make]){
+const accept=MMF.DOCS.map(f=>'.'+f[0]).join();
+const chooser=el('input',{type:'file',accept,multiple:true,hidden:true});document.body.append(chooser);
+chooser.onchange=()=>{readFiles(chooser.files);chooser.value=''};
+function openDevice(){if(STORE_OK)api().openDialog().then(openFiles).catch(x=>toast(x.message));else chooser.click()}
+async function openDrive(){
   if(!STORE_OK){toast('Google Drive works in the installed app.');return}
-  pickFolder(async id=>{await api().driveUpload(fileName(ext),make(),id);toast('Saved to Google Drive')});
+  if((await api().info()).drive.connected)openFrom();else connect(openDrive);
 }
-const pictures=()=>[['png','PNG image'],['svg','SVG image'],['pdf','PDF']].map(([fmt,t])=>({t,f:()=>exportDialog({fmt})}));
+$('#stBrowse').onclick=openDevice;$('#fOpen').onclick=openDevice;$('#stDrive').onclick=openDrive;
+showRecent=()=>recentDialog();
 
+/* drag map files onto the window */
+const isFileDrag=ev=>[...(ev.dataTransfer?.types||[])].includes('Files');
+const forNotes=ev=>!!ev.target.closest?.('#side,#dlg');
+document.addEventListener('dragover',ev=>{if(!isFileDrag(ev)||forNotes(ev))return;ev.preventDefault();ev.dataTransfer.dropEffect='copy';document.body.classList.add('dropping')});
+document.addEventListener('dragleave',ev=>{if(!ev.relatedTarget)document.body.classList.remove('dropping')});
+document.addEventListener('drop',ev=>{
+  document.body.classList.remove('dropping');
+  if(!isFileDrag(ev)||forNotes(ev))return;
+  ev.preventDefault();ev.stopPropagation();
+  const list=[...ev.dataTransfer.files];
+  if(!STORE_OK){readFiles(list);return}
+  api().dropped(list).then(paths=>{if(!paths.length)toast('That file type cannot be opened as a map.');return openFiles(paths)}).catch(x=>toast(x.message));
+},true);
+
+/* double-click on a file in Explorer */
+if(STORE_OK){
+  const take=()=>api().pending().then(openFiles).catch(x=>toast(x.message));
+  api().onPending(take);take();
+}
+
+const pictures=()=>MMF.PICTURES.map(([fmt,t])=>({t,f:()=>exportDialog({fmt})}));
 function saveAsTwo(done){
   if(!STORE_OK){toast('Saving files works in the installed app.');return}
-  dialog('Save As',col(btn('Google Drive',()=>{$('#dlg').hidden=true;toDrive(done)}),btn('Folder on this device',()=>{$('#dlg').hidden=true;toDevice(done)})),'Cancel',()=>{},true);
+  dialog('Save As',col(btn('This device…',()=>{$('#dlg').hidden=true;toDevice(done)}),btn('Google Drive…',()=>{$('#dlg').hidden=true;toDrive(done)})),'Cancel',()=>{},true);
 }
 saveAs=()=>saveAsTwo();
 function save1(done){if(isSaved(cur())){doSave();done&&done()}else saveAsTwo(done)}
 function close(){
   const id=docId,e=cur();if(!e||id===closed){showStart();return}
   const finish=()=>{markClosed(id);showStart()};
-  if(isSaved(e)&&(!linked(e)||!e.dirty||auto())){doSave();finish();return}
+  if(isSaved(e)&&(!e.dirty||auto())){doSave();finish();return}
   const no=btn("Don't save",()=>{
     $('#dlg').hidden=true;clearTimeout(syncT);
     if(isSaved(e)){e.dirty=false;e.rev=null;persistIdx();finish()}else{drop(id);showStart()}
@@ -173,25 +214,41 @@ async function options(){
 if(STORE_OK)api().info().then(async i=>{if(i.defaultSrc==='browser'){await api().setDefault('folder');stInfoC=await api().info()}});
 
 /* import as floating topic */
-const pick=el('input',{type:'file',accept:'.mindmap,.json,.txt,.md',hidden:true});document.body.append(pick);
-pick.onchange=()=>readFile(pick,(f,t)=>{
-  const r=fromText(t);if(!r){toast('That file is not a map or an outline.');return}
-  const c=freshCopy(r.root||r);c.fl=1;c.fx=0;c.fy=250;
-  snap();root.children.push(c);sel1(c.id);commit();fit();
-});
+const pick=el('input',{type:'file',accept,hidden:true});document.body.append(pick);
+pick.onchange=async()=>{
+  const file=pick.files[0];pick.value='';if(!file)return;
+  try{
+    const got=await MMF.decode(file.name.split('.').pop(),new Uint8Array(await file.arrayBuffer()),file.name);
+    if(!got.root)throw new Error('That file holds several maps; open it instead.');
+    const c=freshCopy(got.root);c.fl=1;c.fx=0;c.fy=250;
+    snap();root.children.push(c);sel1(c.id);commit();fit();
+  }catch(x){toast(x.message)}
+};
 const sel1=id=>{window.eval('sel='+JSON.stringify(id)+';ms=new Set([sel])')};
 
+// The detailed location of the map, for Properties.
+function whereIs(e){
+  const line=t=>el('div',{textContent:t,dir:'ltr',style:'word-break:break-all;user-select:text;font-size:13px'});
+  const copy=text=>btn('Copy path',()=>navigator.clipboard.writeText(text()).then(()=>toast('Path copied')));
+  if(!isSaved(e))return [el('strong',{textContent:'Location'}),line(e&&e.from?'Opened as a copy from '+e.from:'Not saved to a file yet')];
+  const out=[el('strong',{textContent:'Location'})],format=el('small',{textContent:'Format: '+MMF.label(e.fmt||'mindmap')});
+  if(e.src==='folder'){out.push(line(e.rid),format,el('div',{className:'row'},copy(()=>e.rid),btn('Show in folder',()=>api().showItem(e.rid))))}
+  else{const p=line('Google Drive (reading the folder path…)');out.push(p,format,copy(()=>p.textContent));
+    api().driveLocation(e.rid).then(l=>{p.textContent=l.path;if(l.link)p.after(el('a',{href:l.link,target:'_blank',textContent:'Open in Google Drive'}))}).catch(()=>{p.textContent='Google Drive (the folder path could not be read right now)'})}
+  return out;
+}
 function properties(){
   const p=root.props||{},f={},b=col();
   [['title','Title',root.text],['author','Author',p.author||localStorage.getItem('mm-author')],['subject','Subject',p.subject],['keywords','Keywords',p.keywords],['comments','Comments',p.comments]].forEach(([k,l,v])=>{
     f[k]=el('input',{type:'text',value:v||'',dir:'auto'});b.append(el('label',{},l,el('br'),f[k]))});
   let t=0,n=0;all(root,x=>{t++;n+=(x.notes||[]).length});const e=cur();
-  b.append(el('small',{textContent:`${t} topics, ${n} notes, ${Math.round(ser(root).length/1024)} KB. Modified ${new Date(e.t).toLocaleString()}. Location: ${SRC_LABEL[e.src||'browser']}`}));
+  b.append(el('small',{textContent:`${t} topics, ${n} notes, ${Math.round(ser(root).length/1024)} KB. Modified ${new Date(e?e.t:Date.now()).toLocaleString()}.`}),...whereIs(e));
   dialog('Properties',b,'Apply',()=>{const v=f.title.value.trim();if(!v)return false;snap();root.text=v;root.props={author:f.author.value,subject:f.subject.value,keywords:f.keywords.value,comments:f.comments.value};commit()});
 }
 
 
 /* help: collapsible shortcut groups */
+$('#fProps').onclick=properties;
 const oKeys=showKeys;
 showKeys=()=>{oKeys();const body=$('#dlg .db').children[1];[...body.children].forEach(g=>{const h=g.querySelector('strong');if(!h)return;const d=el('details',{},el('summary',{},h));d.append(...g.childNodes);g.replaceWith(d)})};
 $('#bKeys').onclick=showKeys;$('#bKeys').closest('.g').hidden=true;
@@ -207,7 +264,7 @@ function panel(items,level,x,y,left){
     if(i.sub){b.append(el('span',{textContent:'›'}));
       const go=()=>{const r=row.getBoundingClientRect();panel(i.sub(),level+1,r.right,r.top-5,r.left)};b.onclick=go;b.onmouseenter=go}
     else{b.onmouseenter=()=>hide(level+1);
-      if(i.sw){const s=el('span',{className:'sw'+(auto()?' on':'')});b.append(s);b.setAttribute('role','switch');b.onclick=()=>{i.f();s.classList.toggle('on',auto())}}
+      if(i.sw){const s=el('span',{className:'tgl'+(auto()?' on':'')});b.append(s);b.setAttribute('role','switch');b.onclick=()=>{i.f();s.classList.toggle('on',auto())}}
       else b.onclick=()=>{hide();i.f()}}
     row.append(b);
     if(i.x){const x=btn('×',()=>{hide();i.x()});x.className='x';x.title='Remove from recent';row.append(x)}
@@ -219,18 +276,16 @@ function panel(items,level,x,y,left){
 }
 function show(at){
   if(panels.length)return hide();
-  const it=(t,f,o)=>({t,f,...o}),sub=(t,s)=>({t,sub:s}),drive=()=>STORE_OK?openFrom('drive'):toast('Google Drive works in the installed app.');
+  const it=(t,f,o)=>({t,f,...o}),sub=(t,s)=>({t,sub:s});
   const r=at.getBoundingClientRect();
   panel([
     sub('New',()=>[it('Blank map',newMap),sub('Template',()=>TPL.map(x=>it(x.n,()=>{save();useDoc(uid(),x.n,fromTpl(x.t))})))]),
-    sub('Open',()=>[it('From device',()=>$('#fo').click()),it('From Google Drive',drive),
-      sub('Recent maps',()=>recent().map(d=>it(d.name,()=>switchDoc(d.id),{x:()=>forget(d.id)})))]),
+    sub('Open',()=>[it('From this device',openDevice),it('From Google Drive',openDrive),
+      sub('From recent maps',()=>recent().map(d=>it(d.name,()=>switchDoc(d.id),{x:()=>forget(d.id)})))]),
     null,it('Save',()=>save1()),
-    sub('Save As',()=>[
-      sub('Google Drive',()=>[it('Mind Maps (.mindmap)',()=>STORE_OK?toDrive():drive()),...FORMATS.map(f=>it(f[1]+' (.'+f[0]+')',()=>toCloud(f)))]),
-      sub('Folder on this device',()=>[it('Mind Maps (.mindmap)',()=>STORE_OK?toDevice():saveAsTwo()),...FORMATS.map(f=>it(f[1]+' (.'+f[0]+')',()=>toFile(f))),...pictures()])]),
+    sub('Save As',()=>[it('This device…',()=>STORE_OK?toDevice():saveAsTwo()),it('Google Drive…',()=>toDrive())]),
     it('Auto save',()=>{localStorage.setItem('mm-auto',auto()?'0':'1');queueSync()},{sw:true}),
-    null,it('Import From',()=>pick.click()),sub('Export As',()=>[...pictures(),...FORMATS.map(f=>it(f[1],()=>toFile(f)))]),it('Print',printMap),
+    null,it('Import From',()=>pick.click()),sub('Export As',()=>[it('Save a copy…',()=>STORE_OK?toDevice(null,true):saveAsTwo()),null,...pictures()]),it('Print',printMap),
     null,it('Share link',()=>share(false)),it('Add member',()=>share(true)),
     null,it('Options',options),it('Properties',properties),it('Help',showKeys),it('Close',close)
   ],0,r.left,r.bottom);

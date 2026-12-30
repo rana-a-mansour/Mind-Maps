@@ -160,6 +160,8 @@ button.ntab.on{background:transparent;color:var(--acc);border-bottom-color:var(-
 #start h1{margin:0;font-size:30px}
 #start h2{margin:18px 0 0;font-size:18px}
 #start p{margin:0;color:var(--mut)}
+#stDrop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:18px;border:2px dashed var(--line);border-radius:12px;color:var(--mut);font-size:14px}
+body.dropping #stDrop{border-color:var(--acc);color:var(--acc)}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
 .card{display:flex;flex-direction:column;gap:4px;align-items:flex-start;text-align:left;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);white-space:normal}
 .card strong{font-size:15px}.card small{color:var(--mut);font-size:12px}
@@ -258,7 +260,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
       <div class="g"><div class="gi"><button id="fSave" title="Save (Ctrl+S)">Save</button><button id="fSaveAs" title="Save As (Ctrl+Shift+S)">Save As</button><button id="fPack" title="Download the map with all its attachments">Pack Diagram</button></div><div class="gl">Save</div></div>
       <div class="g"><div class="gi"><select id="fImp" aria-label="Import"><option value="">Import…</option><option value="json">JSON map</option><option value="txt">Text / Markdown outline</option></select><button id="fExpImg" title="Export as PNG, SVG or PDF with a preview">Export image / PDF…</button><select id="fExp" aria-label="Export data"><option value="">Export data…</option><option value="json">JSON</option><option value="txt">Text outline</option><option value="md">Markdown</option><option value="all">All maps (backup)</option></select></div><div class="gl">Import / Export</div></div>
       <div class="g"><div class="gi"><button id="fPrint" title="Print (Ctrl+P)">Print</button><button id="fProps">Properties</button><button id="fClose">Close</button></div><div class="gl">Document</div></div>
-      <div class="g" id="fStG"><div class="gi"><button id="fStore" title="Where your maps are saved: a folder on this computer, or Google Drive">Storage&hellip;</button><select id="fFrom" aria-label="Open from"><option value="">Open from&hellip;</option><option value="folder">Saved maps folder</option><option value="drive">Google Drive</option></select></div><div class="gl">Storage</div></div>
+      <div class="g" id="fStG"><div class="gi"><button id="fStore" title="Where your maps are saved: a folder on this computer, or Google Drive">Storage&hellip;</button><select id="fFrom" aria-label="Open from"><option value="">Open from&hellip;</option><option value="drive">Google Drive</option></select></div><div class="gl">Storage</div></div>
       <div class="g" id="fUpdG"><div class="gi"><button id="fUpd" title="Install an update file without reinstalling the program">Update program</button></div><div class="gl">Program</div></div>
     </div>
     <div class="tp" data-t="home">
@@ -369,11 +371,13 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <div id="tpls" class="cards"></div>
     <h2>Open a map</h2>
     <div class="cards">
-      <button class="card" id="stBrowse"><strong>Browse this device</strong><small>Open a map file (.json) from your computer</small></button>
-      <button class="card" id="stInsert"><strong>Insert a map</strong><small>Paste map data or an outline to build a map</small></button>
-      <button class="card" id="stRecentBtn"><strong>Recent maps</strong><small>Pick from your last opened maps</small></button>
-      <button class="card" id="stFolder"><strong>Saved maps folder</strong><small>Maps kept as files on this computer</small></button>
-      <button class="card" id="stDrive"><strong>Google Drive</strong><small>Open and edit maps directly in Drive</small></button>
+      <button class="card" id="stBrowse"><strong>From this device</strong><small>Open map files from your computer</small></button>
+      <button class="card" id="stDrive"><strong>From Google Drive</strong><small>Open and edit maps directly in Drive</small></button>
+      <button class="card" id="stRecentBtn"><strong>From recent maps</strong><small>Pick from your last opened maps</small></button>
+    </div>
+    <div id="stDrop">
+      <span>Insert maps: drag map files here to open them.</span>
+      <button id="stInsert">Paste map text</button>
     </div>
     <p id="ver"></p>
   </div>
@@ -406,7 +410,7 @@ function load(){
   rdIdx();let r=null;const e=idx.list.find(d=>d.id===idx.cur);
   if(e){try{r=JSON.parse(localStorage.getItem('mm-d-'+e.id));docId=e.id;docName=e.name}catch(x){}}
   if(!r){try{const s=localStorage.getItem(KEY);if(s)r=JSON.parse(s)}catch(x){}docId=uid();docName='My map'}
-  root=r||sample();migrate(root);root.collapsed=false;sel=root.id;docName=root.text||docName;touch();
+  root=r||sample();migrate(root);root.collapsed=false;sel=root.id;docName=root.text||docName;
 }
 function save(){try{if(root&&root.text)docName=root.text;localStorage.setItem('mm-d-'+docId,ser(root));touch();queueSync();return true}catch(e){return false}}
 function find(id,n=root,p=null){if(n.id===id)return{n,p};for(const c of n.children){const r=find(id,c,n);if(r)return r}return null}
@@ -2134,7 +2138,7 @@ const SRC_LABEL={browser:'inside the app',folder:'folder',drive:'Google Drive'};
 let stInfoC=null,syncT=null,skipSync=false;
 const inflight=new Set();
 const entryOf=id=>idx.list.find(d=>d.id===id);
-function defSrc(){return STORE_OK&&stInfoC?stInfoC.defaultSrc:'browser'}
+function defSrc(){return 'browser'}
 function setSync(t,k){const el=$('#sync');if(!el)return;el.textContent=t;el.dataset.k=k||''}
 function persistIdx(){try{localStorage.setItem('mm-idx',JSON.stringify(idx))}catch(x){}}
 function refreshSyncLabel(){
@@ -2144,28 +2148,36 @@ function refreshSyncLabel(){
   else if(e.dirty)setSync(syncT||inflight.has(e.id)?'Saving\u2026':'Not saved to '+SRC_LABEL[e.src]+' yet','busy');
   else setSync('Saved \u00b7 '+SRC_LABEL[e.src],'ok');
 }
+const fmtOf=e=>e.fmt||'mindmap';
+let syncId=null;
 function queueSync(){
   if(!STORE_OK||skipSync)return;
   const e=entryOf(docId);if(!e||!e.src||e.src==='browser')return;
-  e.dirty=true;persistIdx();clearTimeout(syncT);setSync('Saving\u2026','busy');
-  syncT=setTimeout(()=>{syncT=null;pushDoc(docId)},1500);
+  e.dirty=true;persistIdx();
+  // another map is still waiting to be written: write it now instead of forgetting it
+  if(syncT&&syncId&&syncId!==docId)pushDoc(syncId);
+  clearTimeout(syncT);setSync('Saving\u2026','busy');syncId=docId;
+  syncT=setTimeout(()=>{syncT=null;pushDoc(syncId)},1500);
 }
+// Writes a map into the file it was saved to, in that file's own format.
 async function pushDoc(id,force){
-  const e=entryOf(id);if(!STORE_OK||!e||!e.src||e.src==='browser')return;
+  const e=entryOf(id);if(!STORE_OK||!e||!e.src||e.src==='browser'||!e.rid)return;
   if(inflight.has(id)){e.again=true;return}
   let cached=null;try{cached=localStorage.getItem('mm-d-'+id)}catch(x){}
   if(!cached)return;
   inflight.add(id);
+  const link=e.src+'|'+e.rid;
   try{
     if(id===docId)setSync('Saving\u2026','busy');
-    const payload='{"mm":1,"name":'+JSON.stringify(e.name)+',"root":'+cached+'}';
-    const r=await window.mmApp.store.write(e.src,{rid:e.rid||null,name:e.name,data:payload,rev:force?null:(e.rev||null),root:e.root||null});
+    const data=MMF.encode(fmtOf(e),e.name,JSON.parse(cached));
+    const r=await window.mmApp.store.write(e.src,{rid:e.rid,data,rev:force?null:(e.rev||null)});
+    if(e.src+'|'+e.rid!==link)return; // "Save As" moved the map meanwhile
     if(r.conflict){e.conflict=true;persistIdx();refreshSyncLabel();conflictDlg(e);return}
-    e.rid=r.rid;e.rev=r.rev;e.dirty=false;delete e.conflict;delete e.root;persistIdx();
+    e.rev=r.rev;e.dirty=false;delete e.conflict;persistIdx();
     if(id===docId)refreshSyncLabel();
   }catch(err){
     if(id===docId)setSync('Not saved \u00b7 '+String(err&&err.message||err).slice(0,70),'err');
-    clearTimeout(syncT);syncT=setTimeout(()=>{syncT=null;pushDoc(id)},20000);
+    clearTimeout(syncT);syncId=id;syncT=setTimeout(()=>{syncT=null;pushDoc(id)},20000);
   }finally{
     inflight.delete(id);
     if(e.again){e.again=false;pushDoc(id)}
@@ -2178,7 +2190,7 @@ function conflictDlg(e){
   b.append(
     btn('Keep my version (replace the other one)',()=>pushDoc(e.id,true)),
     btn('Load the other version (my unsaved changes are dropped)',async()=>{
-      try{const r=await window.mmApp.store.read(e.src,e.rid);const o=JSON.parse(r.data),rt=norm(o.root||o);if(!rt)throw new Error('not a map');migrate(rt);
+      try{const r=await window.mmApp.store.read(e.src,e.rid);const rt=(await MMF.decode(r.ext,r.data,r.name)).root;if(!rt)throw new Error('not a map');migrate(rt);
         localStorage.setItem('mm-d-'+e.id,ser(rt));e.rev=r.rev;e.dirty=false;delete e.conflict;persistIdx();skipSync=true;try{switchDocLocal(e.id)}finally{skipSync=false}refreshSyncLabel()}
       catch(x){toast('Could not load it: '+String(x.message||x).slice(0,100))}
     })
@@ -2189,18 +2201,34 @@ function useDocSrc(id,name,r,src,fld){
   if(src&&src!=='browser'){idx.list.push({id,name,t:Date.now(),src,root:fld||undefined,dirty:true});persistIdx()}
   useDoc(id,name,r);
 }
-async function openRemote(src,rid,hint){
+function restoreBackup(maps){
+  let n=0;
+  maps.forEach(m=>{const r=norm(m.root);if(!r)return;migrate(r);const id=uid();try{localStorage.setItem('mm-d-'+id,ser(r))}catch(x){return}idx.list.push({id,name:m.name||'Map',t:Date.now()});n++});
+  persistIdx();refreshRecent();toast('Restored '+n+' map'+(n===1?'':'s'));if(n)showRecent();
+}
+// Opens one file from this device ('folder') or from Google Drive.
+async function openRemote(src,rid){
   try{
-    toast('Opening\u2026');
+    let e=idx.list.find(d=>d.src===src&&d.rid===rid);
     const r=await window.mmApp.store.read(src,rid);
-    const o=JSON.parse(r.data),rt=norm(o.root||o);if(!rt)throw new Error('This file is not a mind map.');
-    migrate(rt);
-    let e=idx.list.find(d=>d.src===src&&d.rid===rid);const id=e?e.id:uid();
+    // Unchanged since we saved it (or with changes not saved yet): the app's copy is the complete one.
+    if(e&&(e.dirty||e.rev===r.rev)&&localStorage.getItem('mm-d-'+e.id)){skipSync=true;try{switchDocLocal(e.id)}finally{skipSync=false}refreshSyncLabel();return}
+    const got=await MMF.decode(r.ext,r.data,r.name);
+    if(got.maps){restoreBackup(got.maps);return}
+    const rt=got.root;migrate(rt);
+    // Files from other programs are opened as a copy, so auto save can never damage them.
+    const linked=r.own||got.native;
+    if(!e&&!linked)e=idx.list.find(d=>d.from===rid&&!d.rid);
+    const id=e?e.id:uid();
     try{localStorage.setItem('mm-d-'+id,ser(rt))}catch(x){toast('Storage is full. Remove some media from your notes and try again.');return}
-    if(!e){e={id,name:rt.text||o.name||hint||r.name,t:Date.now(),src,rid};idx.list.push(e)}
-    e.rev=r.rev;e.dirty=false;delete e.conflict;e.name=rt.text||e.name;persistIdx();
+    if(!e){e={id};idx.list.push(e)}
+    e.name=rt.text||got.name;e.t=Date.now();e.dirty=false;delete e.conflict;
+    if(linked)Object.assign(e,{src,rid,rev:r.rev,fmt:r.ext,saved:true});
+    else{e.from=rid;delete e.rid;delete e.saved;delete e.src}
+    persistIdx();
     skipSync=true;try{switchDocLocal(id)}finally{skipSync=false}
     refreshSyncLabel();
+    if(!linked)toast('Opened as a copy. The original file stays unchanged; press Save to choose where to keep your map.');
   }catch(err){toast('Could not open it: '+String(err&&err.message||err).slice(0,120))}
 }
 async function switchDoc(id){
@@ -2209,31 +2237,27 @@ async function switchDoc(id){
     try{
       const r=await window.mmApp.store.read(e.src,e.rid);
       if(String(r.rev)!==String(e.rev)){
-        const o=JSON.parse(r.data),rt=norm(o.root||o);
+        const rt=(await MMF.decode(r.ext,r.data,r.name)).root;
         if(rt){migrate(rt);localStorage.setItem('mm-d-'+id,ser(rt));e.rev=r.rev;persistIdx()}
       }
-    }catch(err){toast('Could not reach '+SRC_LABEL[e.src]+'. Opening your last saved copy.')}
+    }catch(err){toast('Could not reach the saved file. Opening the copy kept in the app.')}
   }
   skipSync=true;try{switchDocLocal(id)}finally{skipSync=false}
   refreshSyncLabel();
 }
-async function openFrom(src,rootPath){
+async function openFrom(){
   if(!STORE_OK)return;
   let items;
-  try{toast('Loading\u2026');items=await window.mmApp.store.list(src,rootPath||null)}catch(err){toast(String(err&&err.message||err).slice(0,140));return}
+  try{toast('Loading\u2026');items=await window.mmApp.store.list()}catch(err){toast(String(err&&err.message||err).slice(0,140));return}
   const b=document.createElement('div');b.style.cssText='display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow:auto';
-  if(!items.length)b.textContent=src==='drive'?'No maps in your Google Drive "Mind Maps" folder yet.':'No maps in this folder yet.';
+  if(!items.length)b.textContent='No maps saved in Google Drive yet.';
   items.forEach(it=>{
     const r=document.createElement('button');r.className='rec';
     const a=document.createElement('span');a.textContent=it.name;
     const m=document.createElement('small');m.textContent=new Date(it.t).toLocaleString();
-    r.append(a,m);r.onclick=()=>{$('#dlg').hidden=true;openRemote(src,it.rid,it.name)};b.appendChild(r);
+    r.append(a,m);r.onclick=()=>{$('#dlg').hidden=true;openRemote('drive',it.rid)};b.appendChild(r);
   });
-  if(src==='folder'){
-    const o=document.createElement('button');o.textContent='Choose another folder\u2026';
-    o.onclick=async()=>{const p=await window.mmApp.store.chooseFolder(false);if(p){$('#dlg').hidden=true;openFrom('folder',p)}};b.appendChild(o);
-  }
-  dialog(src==='drive'?'Maps in Google Drive':'Maps in the folder',b,'Close',()=>{},true);
+  dialog('Maps in Google Drive',b,'Close',()=>{},true);
 }
 async function showStorage(){
   const box=document.createElement('div');box.style.cssText='display:flex;flex-direction:column;gap:14px;font-size:14px';
@@ -2286,12 +2310,11 @@ async function showStorage(){
   dialog('Storage',box,'Close',()=>{},true);$('#dlg .db').classList.add('wide');
 }
 function initStore(){
-  if(!STORE_OK){$('#fStG').hidden=true;$('#stFolder').hidden=true;$('#stDrive').hidden=true;return}
-  window.mmApp.store.info().then(i=>{stInfoC=i;idx.list.forEach(e=>{if(e.src&&e.src!=='browser'&&e.dirty)pushDoc(e.id)});refreshSyncLabel()}).catch(()=>{});
+  if(!STORE_OK){$('#fStG').hidden=true;$('#stDrive').hidden=true;return}
+  window.mmApp.store.info().then(i=>{stInfoC=i;if(localStorage.getItem('mm-auto')!=='0')idx.list.forEach(e=>{if(e.dirty&&!e.conflict)pushDoc(e.id)});refreshSyncLabel()}).catch(()=>{});
 }
 $('#fStore').onclick=showStorage;
-$('#fFrom').onchange=e=>{const v=e.target.value;e.target.value='';if(v)openFrom(v)};
-$('#stFolder').onclick=()=>openFrom('folder');$('#stDrive').onclick=()=>openFrom('drive');
+$('#fFrom').onchange=e=>{const v=e.target.value;e.target.value='';if(v)openFrom()};
 
 window.addEventListener('resize',fit);
 
@@ -2299,6 +2322,7 @@ load();render();panel();fit();showName();refreshRecent();showStart();initStore()
 try{localStorage.removeItem('mm-boot');if(localStorage.getItem('mm-upd-fail')){localStorage.removeItem('mm-upd-fail');toast('The last update could not start, so the built-in version was restored.')}}catch(e){}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{render();fit()}).catch(()=>{});
 </script>
+<script src="formats.js"></script>
 <script src="file-menu.js"></script>
 </body>
 </html>
