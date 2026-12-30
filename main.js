@@ -1,8 +1,18 @@
 "use strict";
 const { app, BrowserWindow, ipcMain, shell, Menu, dialog, safeStorage } = require("electron");
 const path = require("path");
+const fs = require("fs");
 const { autoUpdater } = require("electron-updater");
 const { registerStore } = require("./store");
+const { extOf, DOCS } = require("./files");
+
+// Map files named on the command line: this is how a double-click in Explorer arrives.
+const filesIn = (argv, cwd) =>
+  argv
+    .slice(1)
+    .filter((a) => !a.startsWith("-") && DOCS.includes(extOf(a)))
+    .map((a) => path.resolve(cwd, a))
+    .filter((p) => fs.existsSync(p));
 
 app.setAppUserModelId("com.mindmaps.app");
 
@@ -11,6 +21,7 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   let win = null;
+  let pending = filesIn(process.argv, process.cwd());
 
   const send = (state) => {
     if (win && !win.isDestroyed()) win.webContents.send("update:status", state);
@@ -56,8 +67,10 @@ if (!app.requestSingleInstanceLock()) {
     });
   }
 
-  app.on("second-instance", () => {
+  app.on("second-instance", (_event, argv, cwd) => {
+    pending.push(...filesIn(argv, cwd));
     if (win) {
+      win.webContents.send("open:pending");
       if (win.isMinimized()) win.restore();
       win.focus();
     }
@@ -93,7 +106,7 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null);
-    registerStore({ app, ipcMain, dialog, shell, safeStorage, getWindow: () => win });
+    registerStore({ app, ipcMain, dialog, shell, safeStorage, getWindow: () => win, takePending: () => pending.splice(0) });
     createWindow();
     if (app.isPackaged) setTimeout(() => autoUpdater.checkForUpdates().catch(() => {}), 4000);
   });

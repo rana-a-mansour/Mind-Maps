@@ -1,5 +1,5 @@
 "use strict";
-const { contextBridge, ipcRenderer } = require("electron");
+const { contextBridge, ipcRenderer, webUtils } = require("electron");
 
 // Every call to the main program answers {ok,value} or {ok:false,error}; this turns that into a normal result or error.
 const call = async (channel, ...args) => {
@@ -22,13 +22,21 @@ contextBridge.exposeInMainWorld("mmApp", {
     setDefault: (kind) => call("store:setDefault", kind),
     chooseFolder: (makeDefault) => call("store:chooseFolder", !!makeDefault),
     openFolder: () => call("store:openFolder"),
-    saveDialog: (name) => call("store:saveDialog", name),
-    driveUpload: (name, data, folder) => call("store:driveUpload", name, data, folder),
+    saveDialog: (options) => call("store:saveDialog", options),
+    openDialog: () => call("store:openDialog"),
+    // Takes the dropped File objects themselves, so the page cannot name arbitrary paths.
+    dropped: (list) => call("store:dropped", Array.from(list, (f) => webUtils.getPathForFile(f))),
+    pending: () => call("store:pending"),
+    onPending: (callback) => {
+      ipcRenderer.on("open:pending", () => callback());
+    },
+    showItem: (file) => call("store:showItem", file),
+    driveLocation: (id) => call("store:driveLocation", id),
     driveFolders: () => call("store:driveFolders"),
     driveMakeFolder: (name) => call("store:driveMakeFolder", name),
     driveUseFolder: (id) => call("store:driveUseFolder", id),
     share: (rid, email) => call("store:share", rid, email),
-    list: (src, root) => call("store:list", src, root || null),
+    list: () => call("store:list"),
     read: (src, rid) => call("store:read", src, rid),
     write: (src, payload) => call("store:write", src, payload),
     driveSaveCreds: (id, secret) => call("store:driveSaveCreds", id, secret),

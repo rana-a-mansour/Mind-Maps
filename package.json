@@ -30,6 +30,14 @@
       "app/**/*",
       "build/icon.ico"
     ],
+    "fileAssociations": [
+      {
+        "ext": "mindmap",
+        "name": "Mind Map",
+        "description": "Mind Map",
+        "role": "Editor"
+      }
+    ],
     "win": {
       "target": [
         {

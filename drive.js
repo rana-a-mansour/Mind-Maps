@@ -1,7 +1,7 @@
 "use strict";
 const crypto = require("crypto");
 const http = require("http");
-const { safeName } = require("./files");
+const { safeName, extOf, DOCS } = require("./files");
 
 const SCOPE = "https://www.googleapis.com/auth/drive.file";
 const FOLDER_NAME = "Mind Maps";
@@ -13,10 +13,14 @@ const b64url = (buf) => Buffer.from(buf).toString("base64").replace(/\+/g, "-").
 
 function multipart(meta, content) {
   const boundary = "mm" + crypto.randomBytes(8).toString("hex");
-  const body =
-    "--" + boundary + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" + JSON.stringify(meta) +
-    "\r\n--" + boundary + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" + content +
-    "\r\n--" + boundary + "--";
+  const body = Buffer.concat([
+    Buffer.from(
+      "--" + boundary + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" + JSON.stringify(meta) +
+        "\r\n--" + boundary + "\r\nContent-Type: application/octet-stream\r\n\r\n"
+    ),
+    Buffer.from(content),
+    Buffer.from("\r\n--" + boundary + "--"),
+  ]);
   return { body, type: "multipart/related; boundary=" + boundary };
 }
 
@@ -199,41 +203,58 @@ function createDrive({ settings, fetch, openExternal, protect, unprotect }) {
     return id;
   }
 
+  const fileUrl = (id) => API + "/" + encodeURIComponent(id);
+  const bare = (name) => name.replace(/\.[^.]+$/, "");
+
   async function list() {
-    const q = "mimeType='application/json' and trashed=false";
+    const q = "mimeType!='" + MIME_FOLDER + "' and trashed=false";
     const j = await json(
       await api(API + "?" + new URLSearchParams({ q, fields: "files(id,name,modifiedTime,version)", orderBy: "modifiedTime desc", pageSize: "200" }).toString())
     );
     return (j.files || [])
-      .filter((x) => /\.mindmap$/i.test(x.name))
-      .map((x) => ({ rid: x.id, name: x.name.replace(/\.mindmap$/i, ""), t: Date.parse(x.modifiedTime) || 0, rev: String(x.version) }));
+      .filter((x) => DOCS.includes(extOf(x.name)))
+      .map((x) => ({ rid: x.id, name: extOf(x.name) === "mindmap" ? bare(x.name) : x.name, t: Date.parse(x.modifiedTime) || 0, rev: String(x.version) }));
   }
 
   async function read(id) {
-    const m = await json(await api(API + "/" + encodeURIComponent(id) + "?fields=id,name,version,modifiedTime,trashed"));
+    const m = await json(await api(fileUrl(id) + "?fields=id,name,version,modifiedTime,trashed"));
     if (m.trashed) throw new Error("This map is in the Google Drive trash.");
-    const r = await api(API + "/" + encodeURIComponent(id) + "?alt=media");
+    const r = await api(fileUrl(id) + "?alt=media");
     if (!r.ok) await json(r);
-    return { data: await r.text(), rev: String(m.version), name: m.name.replace(/\.mindmap$/i, ""), t: Date.parse(m.modifiedTime) || 0 };
+    return { data: new Uint8Array(await r.arrayBuffer()), rev: String(m.version), ext: extOf(m.name), own: true, name: bare(m.name), t: Date.parse(m.modifiedTime) || 0 };
   }
 
-  // Edits go straight to the same Drive file: no download and re-upload by hand.
-  async function write({ rid, name, data, rev }) {
-    const fname = safeName(name) + ".mindmap";
+  // Edits go into the same Drive file: its name, folder and format stay as they are.
+  async function write({ rid, name, data, rev, folder }) {
+    let meta = {};
     if (rid) {
-      const mr = await api(API + "/" + encodeURIComponent(rid) + "?fields=id,version,modifiedTime,trashed");
-      if (mr.status === 404) rid = null;
-      else {
-        const m = await json(mr);
-        if (m.trashed) rid = null;
-        else if (rev && String(m.version) !== String(rev)) return { conflict: true, remote: { t: Date.parse(m.modifiedTime) || 0 } };
-      }
+      const mr = await api(fileUrl(rid) + "?fields=id,version,modifiedTime,trashed");
+      if (mr.status === 404) throw new Error("The file is no longer in Google Drive. Use Save As.");
+      const m = await json(mr);
+      if (m.trashed) throw new Error("The file is in the Google Drive trash. Use Save As.");
+      if (rev && String(m.version) !== String(rev)) return { conflict: true, remote: { t: Date.parse(m.modifiedTime) || 0 } };
+    } else {
+      const ext = extOf(name);
+      meta = { name: safeName(name.slice(0, -(ext.length + 1))) + "." + ext, parents: [folder || (await ensureFolder())] };
     }
-    const folder = await ensureFolder();
-    const mp = multipart(rid ? { name: fname } : { name: fname, parents: [folder], mimeType: "application/json" }, data);
+    const mp = multipart(meta, data);
     const url = (rid ? UPLOAD + "/" + encodeURIComponent(rid) : UPLOAD) + "?uploadType=multipart&fields=id,version,modifiedTime";
     const j = await json(await api(url, { method: rid ? "PATCH" : "POST", headers: { "Content-Type": mp.type }, body: mp.body }));
     return { rid: j.id, rev: String(j.version), t: Date.parse(j.modifiedTime) || 0 };
+  }
+
+  // The full folder path of a file, for Properties.
+  async function location(id) {
+    let m = await json(await api(fileUrl(id) + "?fields=name,parents,webViewLink"));
+    const link = m.webViewLink || "";
+    const parts = [m.name];
+    for (let i = 0; i < 12 && m.parents && m.parents[0]; i++) {
+      const r = await api(fileUrl(m.parents[0]) + "?fields=name,parents");
+      if (!r.ok) break; // "My Drive" itself is outside what this program may see
+      m = await r.json();
+      if (m.name !== "My Drive") parts.unshift(m.name);
+    }
+    return { path: ["Google Drive", "My Drive", ...parts].join("/"), link };
   }
 
   // Adds an editor (when an email is given) and returns the file's link.
@@ -276,20 +297,7 @@ function createDrive({ settings, fetch, openExternal, protect, unprotect }) {
     return true;
   };
 
-  // Copies an exported file (text or bytes) into one of the app's folders.
-  async function upload(name, data, folder) {
-    const boundary = "mm" + crypto.randomBytes(8).toString("hex");
-    const body = Buffer.concat([
-      Buffer.from("--" + boundary + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" + JSON.stringify({ name, parents: [folder] }) +
-        "\r\n--" + boundary + "\r\nContent-Type: application/octet-stream\r\n\r\n"),
-      Buffer.from(data),
-      Buffer.from("\r\n--" + boundary + "--"),
-    ]);
-    await json(await api(UPLOAD + "?uploadType=multipart&fields=id", { method: "POST", headers: { "Content-Type": "multipart/related; boundary=" + boundary }, body }));
-    return true;
-  }
-
-  return { upload, folders, makeFolder, useFolder, share, status, saveCreds, connect, disconnect, list, read, write };
+  return { folders, makeFolder, useFolder, share, status, saveCreds, connect, disconnect, list, read, write, location };
 }
 
 module.exports = { createDrive };

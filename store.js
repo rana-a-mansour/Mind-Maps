@@ -1,11 +1,11 @@
 "use strict";
 const path = require("path");
 const { createSettings } = require("./settings");
-const { createFiles, safeName } = require("./files");
+const { createFiles, safeName, extOf, DOCS, PICTURES } = require("./files");
 const { createDrive } = require("./drive");
 
 // Connects the page to the folder and Google Drive storage. Every answer is {ok,value} or {ok:false,error}.
-function registerStore({ app, ipcMain, dialog, shell, safeStorage, getWindow }) {
+function registerStore({ app, ipcMain, dialog, shell, safeStorage, getWindow, takePending }) {
   const settings = createSettings(path.join(app.getPath("userData"), "settings.json"));
   const defaultRoot = path.join(app.getPath("documents"), "Mind Maps");
   const files = createFiles(settings, defaultRoot);
@@ -51,22 +51,41 @@ function registerStore({ app, ipcMain, dialog, shell, safeStorage, getWindow }) 
     return r.filePaths[0];
   });
   handle("store:openFolder", () => shell.openPath(files.currentRoot()));
-  handle("store:list", (src, root) => (src === "drive" ? drive.list() : files.list(root)));
+  handle("store:list", () => drive.list());
   handle("store:read", (src, rid) => (src === "drive" ? drive.read(rid) : files.read(rid)));
   handle("store:write", (src, payload) => (src === "drive" ? drive.write(payload) : files.write(payload)));
-  handle("store:saveDialog", async (name) => {
+  // One window where the person picks the folder, the name and the format together.
+  handle("store:saveDialog", async ({ name, formats, current }) => {
+    const known = [...DOCS, ...PICTURES];
+    const list = formats.filter(([ext]) => known.includes(ext));
+    list.sort((a, b) => (b[0] === current) - (a[0] === current));
+    const dir = settings.get().lastDir || files.currentRoot();
+    require("fs").mkdirSync(files.currentRoot(), { recursive: true });
     const r = await dialog.showSaveDialog(getWindow(), {
       title: "Save As",
-      defaultPath: path.join(files.currentRoot(), safeName(name) + ".mindmap"),
-      filters: [{ name: "Mind Map", extensions: ["mindmap"] }],
+      defaultPath: path.join(dir, safeName(name)),
+      filters: list.map(([ext, label]) => ({ name: label, extensions: [ext] })),
     });
     if (r.canceled || !r.filePath) return null;
-    files.addRoot(path.dirname(r.filePath));
-    // Keep the file name the user typed, even when the map has another title.
-    settings.set({ keep: [...(settings.get().keep || []), path.resolve(r.filePath)] });
-    return r.filePath;
+    const file = known.includes(extOf(r.filePath)) ? r.filePath : r.filePath + "." + list[0][0];
+    settings.set({ lastDir: path.dirname(file) });
+    return { path: files.allow(file), ext: extOf(file) };
   });
-  handle("store:driveUpload", (name, data, folder) => drive.upload(name, data, folder));
+  handle("store:openDialog", async () => {
+    const r = await dialog.showOpenDialog(getWindow(), {
+      title: "Open maps",
+      defaultPath: settings.get().lastDir || files.currentRoot(),
+      properties: ["openFile", "multiSelections"],
+      filters: [{ name: "Maps", extensions: DOCS }, { name: "All files", extensions: ["*"] }],
+    });
+    return r.canceled ? [] : r.filePaths.map((p) => files.allow(p));
+  });
+  // Files dropped on the window, and files double-clicked in Explorer.
+  const usable = (list) => list.filter((p) => p && DOCS.includes(extOf(p))).map((p) => files.allow(p));
+  handle("store:dropped", (list) => usable(list));
+  handle("store:pending", () => usable(takePending()));
+  handle("store:showItem", (file) => shell.showItemInFolder(path.resolve(file)));
+  handle("store:driveLocation", (id) => drive.location(id));
   handle("store:driveFolders", () => drive.folders());
   handle("store:driveMakeFolder", (name) => drive.makeFolder(name));
   handle("store:driveUseFolder", (id) => drive.useFolder(id));
