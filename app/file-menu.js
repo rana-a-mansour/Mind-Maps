@@ -9,10 +9,13 @@ const cur=()=>entryOf(docId);
 const linked=e=>!!(e&&e.src&&e.src!=='browser');
 const isSaved=e=>!!(e&&e.rid);
 document.head.append(el('style',{textContent:`
-#otabs{display:flex;justify-content:flex-start;gap:2px;overflow-x:auto;padding:4px 6px 0;direction:ltr}
-#otabs>div{display:flex;border:1px solid #8886;border-bottom:0;border-radius:8px 8px 0 0;white-space:nowrap;opacity:.65;flex:none}
-#otabs>div.on{opacity:1;box-shadow:inset 0 3px #3b82f6}
-#otabs button{border:0;background:none}
+#otabs{display:flex;justify-content:flex-start;align-items:flex-end;gap:3px;overflow-x:auto;padding:5px 8px 0;direction:ltr;background:#fff}
+#otabs>div{display:flex;align-items:center;border:1px solid #cdd3dd;border-bottom:0;border-radius:7px 7px 0 0;white-space:nowrap;background:#e8ecf2;flex:none;height:30px}
+#otabs>div.on{background:#fff;box-shadow:inset 0 2px #2563eb}
+#otabs>div.home{border:0;background:none;padding:0 6px;box-shadow:none}
+#otabs button{border:0;background:none;color:#2b3242;font:inherit;font-size:14px;cursor:pointer;padding:0 10px;height:100%}
+#otabs>div.home button{padding:0 4px}
+#otabs>div button:last-child{color:#6b7385;padding:0 8px 0 2px}
 .fm{position:fixed;z-index:999;width:240px;max-height:80vh;overflow:auto;background:Canvas;color:CanvasText;border:1px solid #8886;border-radius:8px;padding:4px;direction:ltr;box-shadow:0 6px 20px #0004}
 .fm .r{display:flex;align-items:center}
 .fm button{display:flex;flex:1;align-items:center;justify-content:space-between;gap:12px;min-width:0;text-align:left;border:0;background:none;color:inherit;font:inherit;padding:7px 12px;cursor:pointer}
@@ -32,7 +35,7 @@ const atHome=()=>!$('#start').hidden;
 function draw(){
   open=open.filter(entryOf);if(docId!==closed&&entryOf(docId)&&!open.includes(docId))open.push(docId);
   localStorage.setItem('mm-tabs',JSON.stringify(open));bar.textContent='';
-  bar.append(el('div',{className:atHome()?'on':''},btn('⌂ Home',()=>showStart())));
+  bar.append(el('div',{className:'home'+(atHome()?' on':'')},el('button',{type:'button',title:'Home','aria-label':'Home',innerHTML:'<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5L10 3.5l7 6V17H12.5v-4.5h-5V17H3z"/></svg>',onclick:()=>showStart()})));
   open.forEach(id=>bar.append(el('div',{className:id===docId&&!atHome()?'on':''},
     btn(entryOf(id).name,()=>{if(id!==docId)switchDoc(id);else{hideStart();draw()}}),
     btn('×',async()=>{if(id!==docId)await switchDoc(id);close()}))));
@@ -297,7 +300,7 @@ function show(at){
     null,it('Save',()=>save1()),
     sub('Save As',()=>[it('This device…',()=>STORE_OK?toDevice():saveAsTwo()),it('Google Drive…',()=>toDrive())]),
     it('Auto save',()=>{localStorage.setItem('mm-auto',auto()?'0':'1');queueSync()},{sw:true}),
-    null,it('Import From',()=>pick.click()),it('Export As…',()=>window.openExportAs()),it('Print',printMap),
+    null,it('Import From',()=>pick.click()),it('Copy as text',()=>window.copyAsText()),it('Export As…',()=>window.openExportAs()),it('Print',printMap),
     null,it('Share link',()=>share(false)),it('Add member',()=>share(true)),
     null,it('Options',options),it('Properties',properties),it('Help',showKeys),it('Close',close)
   ],0,r.left,r.bottom);

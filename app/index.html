@@ -290,13 +290,44 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .hnone,.pophd{font-size:12px;color:var(--mut);padding:4px 10px}
 .histl{display:flex;flex-direction:column;max-height:50vh;overflow:auto;min-width:240px}
 #vaPop{min-width:170px}
+
+/* ===== look of the reference ===== */
+#bar{background:#fff}
+#tabs{padding:2px 8px 0;border-bottom:1px solid #dde2ea;gap:2px;align-items:flex-end}
+#tabs .tab{padding:8px 13px 9px;font-size:14px;color:#50596b;border-radius:0;background:none;border:0}
+#tabs .tab.on{color:var(--acc);font-weight:700;box-shadow:inset 0 -2px 0 var(--acc)}
+.mi{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;margin-inline-end:6px;vertical-align:-2px}
+#dn{display:none}
+#sync{margin-left:auto;font-size:13px;padding:0 6px 0 16px;color:#30a46c;align-self:center}
+#sync[data-k="busy"]{color:#6b7385}#sync[data-k="err"]{color:#e5484d}
+.tp{background:#fff;padding:8px 12px 6px}
+.g{padding:0 12px;gap:5px;border-right:1px solid #dde2ea}
+.g:first-child{padding-left:4px}
+.gi{gap:6px;align-items:center;flex:none}
+.gl{font-size:12px;color:#6b7385;text-align:center;margin-top:2px}
+.ib{width:36px;height:36px;border:1px solid #cdd3dd;border-radius:6px;background:#fff;color:#2b3242;font-family:'Times New Roman',Times,serif;box-shadow:none}
+.ib:hover{background:#f2f5f9}
+.ib svg{width:20px;height:20px;stroke-width:1.7}
+.ib.ib-a{width:38px}
+.ib.ib-a .ab{font-family:'Times New Roman',Times,serif;font-size:21px;font-weight:400;color:#2b3242}
+#fcFill{position:absolute;left:9px;right:9px;bottom:5px;height:3px;border-radius:0;background:#1d2433}
+.tx-b b{font-family:'Times New Roman',Times,serif;font-size:20px;font-weight:700;line-height:1}
+.tx-i i{font-family:'Times New Roman',Times,serif;font-size:20px;line-height:1}
+#vaGlyph{font-family:'Times New Roman',Times,serif;font-size:19px;line-height:1}
+#vaGlyph sup,#vaGlyph sub{font-size:.62em}
+#ff,#fs{height:36px;border:1px solid #cdd3dd;border-radius:6px;background:#fff;color:#1d2433;font-family:'Times New Roman',Times,serif;font-size:16px;padding:0 8px;box-sizing:border-box}
+#ff{width:164px}#fs{width:66px}
+.vap{min-width:0;align-items:center;gap:2px;padding:8px 10px}
+.vap .pop-opt{justify-content:center;font-family:'Times New Roman',Times,serif;font-size:24px;line-height:1.2;padding:4px 16px;width:auto}
+.vap .pop-opt sup,.vap .pop-opt sub{font-size:.6em}
+.ib.on{background:#eef4ff;border-color:#9ab8f5;color:#2b3242}
 </style>
 </head>
 <body>
 <div id="app">
   <div id="bar">
     <div id="tabs" role="tablist">
-      <button class="tab" data-t="file">File</button>
+      <button class="tab" data-t="file"><svg class="mi" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12"/></svg>File</button>
       <button class="tab on" data-t="home">Home</button>
       <button class="tab" data-t="insert">Insert</button>
       <button class="tab" data-t="layout">Layout</button>
@@ -316,7 +347,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
         <button class="ib" id="bUndo" data-ic="undo" data-tip="Undo"></button>
         <button class="ib" id="bRedo" data-ic="redo" data-tip="Redo"></button>
         <span class="wrap">
-          <button class="ib" id="bHist" data-ic="hist" data-tip="History: pick a step to go back to" aria-haspopup="true"></button>
+          <button class="ib" id="bHist" data-ic="hist" data-tip="History"></button>
           <div id="histPop" class="popm" hidden><div class="pophd">History</div><div id="histList" class="histl"></div></div>
         </span>
       </div><div class="gl">History</div></div>
@@ -325,14 +356,13 @@ button:disabled{opacity:.45;cursor:not-allowed}
         <button class="ib" id="bPs" data-ic="paste" data-tip="Paste"></button>
         <button class="ib" id="bCt" data-ic="cut" data-tip="Cut"></button>
         <button class="ib" id="bCp" data-ic="copy" data-tip="Copy"></button>
-        <button class="ib" id="bCopy" data-ic="text" data-tip="Copy as text"></button>
         <button class="ib" id="bDel" data-ic="trash" data-tip="Delete topic"></button>
       </div><div class="gl">Clipboard</div></div>
       <div class="g"><div class="gi">
-        <select id="ff" aria-label="Font" title="Font"><option value="">Default font</option></select>
-        <select id="fs" aria-label="Font size" title="Font size"><option value="">Size</option><option>12</option><option>14</option><option>16</option><option>18</option><option>20</option><option>24</option></select>
+        <select id="ff" aria-label="Font" title="Font"></select>
+        <select id="fs" aria-label="Font size" title="Font size"></select>
         <span class="wrap">
-          <button class="ib ib-a" id="fcBtn" data-tip="Text and branch color" aria-haspopup="true"><span class="ab">A</span><span id="fcFill"></span></button>
+          <button class="ib ib-a" id="fcBtn" data-tip="Text color" aria-haspopup="true"><span class="ab">A</span><span id="fcFill"></span></button>
           <div id="fcPop" class="popm" hidden>
             <span id="tsws" class="swrow"></span>
             <span class="pmrow"><span class="cw" id="cwt" title="Custom color"><input type="color" id="ct" value="#1d2433" aria-label="Custom text color"></span><button class="apply" id="fcApply">Apply</button></span>
@@ -341,11 +371,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
         <button class="ib tx-b" id="fB" data-tip="Bold"><b>B</b></button>
         <button class="ib tx-i" id="fI" data-tip="Italic"><i>I</i></button>
         <span class="wrap">
-          <button class="ib" id="vaBtn" data-tip="Position: normal, superscript or subscript" aria-haspopup="true"><span id="vaGlyph">x</span></button>
-          <div id="vaPop" class="popm" hidden>
-            <button class="pop-opt" data-v="">x<span>Normal</span></button>
-            <button class="pop-opt" data-v="sup">x<sup>2</sup><span>Superscript</span></button>
-            <button class="pop-opt" data-v="sub">x<sub>2</sub><span>Subscript</span></button>
+          <button class="ib" id="vaBtn" data-tip="Normal, superscript or subscript" aria-haspopup="true"><span id="vaGlyph">X</span></button>
+          <div id="vaPop" class="popm vap" hidden>
+            <button class="pop-opt" data-v="">X</button>
+            <button class="pop-opt" data-v="sup">X<sup>2</sup></button>
+            <button class="pop-opt" data-v="sub">X<sub>2</sub></button>
           </div>
         </span>
       </div><div class="gl">Font Style</div></div>
@@ -517,7 +547,7 @@ const LOC=new Set(['radial','fish','time']);
 const IND=34,GT=10,GF=46,FSL=70,RADG=70;
 function tsize(n,text){
   const r0=n===root,bd=n.b===undefined?r0:n.b,fs=n.fs||(r0?18:15);
-  ctx.font=`${n.i?'italic ':''}${bd?700:500} ${fs}px ${FF[n.ff]||UIFONT}`;
+  ctx.font=`${n.i?'italic ':''}${bd?700:500} ${fs}px ${FF[n.ff||'times']||UIFONT}`;
   const lines=String(text).split('\n');let w=0;lines.forEach(l=>{w=Math.max(w,ctx.measureText(l).width)});
   return{w:Math.max(r0?110:70,Math.ceil(w*1.03)+(r0?44:34)),h:H+(lines.length-1)*Math.round(fs*1.35),lines:lines.length,fs};
 }
@@ -732,7 +762,7 @@ function render(){
     e.dataset.id=n.id;e.style.cssText=`left:${n.x}px;top:${n.y-hh(n)/2}px;width:${n.w}px;height:${hh(n)}px;--c:${n.color}`;if(hh(n)>H)e.style.lineHeight=Math.round((n.fs||(n===root?18:15))*1.35)+'px';
     e.setAttribute('role','treeitem');e.setAttribute('aria-level',d+1);e.setAttribute('aria-selected',ms.has(n.id)?'true':'false');e.setAttribute('aria-label',n.text);e.tabIndex=n.id===sel?0:-1;
     if(n.children.length&&n!==root)e.setAttribute('aria-expanded',n.collapsed?'false':'true');
-    if(n.fs)e.style.fontSize=n.fs+'px';if(n.b!==undefined)e.style.fontWeight=n.b?700:500;if(n.i)e.style.fontStyle='italic';if(n.ff)e.style.fontFamily=FF[n.ff];if(n.tc)e.style.color=n.tc;if(n===root){e.style.background=n.color||'#1d2433';e.style.borderColor=n.color||'#1d2433';if(!n.tc)e.style.color=inkOn(n.color)}
+    if(n.fs)e.style.fontSize=n.fs+'px';if(n.b!==undefined)e.style.fontWeight=n.b?700:500;if(n.i)e.style.fontStyle='italic';e.style.fontFamily=FF[n.ff||'times'];if(n.tc)e.style.color=n.tc;if(n===root){e.style.background=n.color||'#1d2433';e.style.borderColor=n.color||'#1d2433';if(!n.tc)e.style.color=inkOn(n.color)}
     const t=document.createElement('span');t.className='tx';t.textContent=n.text;t.dir='auto';e.appendChild(t);
     const add=(cls,a,txt,title)=>{const i=document.createElement('i');i.className=cls;if(a)i.dataset.a=a;i.textContent=txt;i.title=title;e.appendChild(i);return i};
     const cs=csOf(n),csb=cs==='t'?'d':cs,hasK=n.children.length>0;
@@ -976,14 +1006,20 @@ $('#iN').onclick=()=>{openP();addNote()};
 function setF(k,v){snap({ff:'Font',fs:'Font size',b:'Bold',i:'Italic',va:'Position',tc:'Text color'}[k]||'Format');const pre=posMap();ms.forEach(id=>{const n=find(id).n;if(v===''||v===undefined)delete n[k];else n[k]=v});[...ms].forEach(id=>{const f=find(id);if(f)pinChain(pre,f.n)});moversNext=new Set(ms);commit()}
 var pendTc=null;
 function paintDot(c){$('#fcFill').style.background=c||'#1d2433'}
+function selBar(){
+  const cs=[...new Set([...ms].map(id=>find(id)&&find(id).n).filter(Boolean).map(n=>n.tc||'#1d2433'))];
+  const bar=$('#fcFill');
+  if(cs.length<=1){bar.style.background=cs[0]||'#1d2433';return}
+  bar.style.background='linear-gradient(to right,'+cs.map((c,i)=>c+' '+(i/cs.length*100)+'% '+((i+1)/cs.length*100)+'%').join(',')+')';
+}
 function syncFont(){
-  const f=find(sel),n=f.n;$('#ff').value=n.ff||'';$('#fs').value=n.fs?String(n.fs):'';
+  const f=find(sel),n=f.n;$('#ff').value=n.ff||'times';{const v=String(n.fs||(n===root?18:15));if(!$('#fs').querySelector('option[value="'+v+'"]'))$('#fs').add(new Option(v,v));$('#fs').value=v}
   $('#fB').classList.toggle('on',n.b===undefined?(n===root||f.p===root):n.b);$('#fI').classList.toggle('on',!!n.i);
   $('#cb').value=n.color;$('#bcDot').style.background=n.color;$('#ct').value=n.tc||'#1d2433';
   $('#cwb').style.setProperty('--cv',PAL.includes(n.color)||n.color==='#1d2433'?'transparent':n.color);
   $('#cwt').style.setProperty('--cv',n.tc&&!TC.includes(n.tc)?n.tc:'transparent');
-  $('#vaGlyph').innerHTML=n.va==='sup'?'x<sup>2</sup>':n.va==='sub'?'x<sub>2</sub>':'x';document.querySelectorAll('#vaPop button').forEach(b=>b.classList.toggle('on',(n.va||'')===b.dataset.v));
-  pendTc=null;paintDot(n.tc);
+  $('#vaGlyph').innerHTML=n.va==='sup'?'X<sup>2</sup>':n.va==='sub'?'X<sub>2</sub>':'X';document.querySelectorAll('#vaPop button').forEach(b=>b.classList.toggle('on',(n.va||'')===b.dataset.v));
+  pendTc=null;selBar();
 }
 $('#ff').onchange=e=>setF('ff',e.target.value);
 $('#fs').onchange=e=>setF('fs',e.target.value?+e.target.value:'');
@@ -1367,7 +1403,7 @@ $('#rst').onchange=e=>{const v=e.target.value;e.target.value='';if(v==='t')reset
 PAL.forEach(c=>{const b=document.createElement('button');b.className='sw';b.style.background=c;b.setAttribute('aria-label','Branch color');b.onclick=()=>recolor(c);$('#sws').appendChild(b)});
 $('#bDel').onclick=del;$('#bUndo').onclick=()=>step(1);$('#bRedo').onclick=()=>step(0);
 $('#bIn').onclick=()=>zoom(1.2);$('#bOut').onclick=()=>zoom(1/1.2);$('#bFit').onclick=fit;
-$('#bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(asText());toast('Copied as text')}catch(e){toast('Copy failed')}};
+window.copyAsText=async()=>{try{await navigator.clipboard.writeText(asText());toast('Copied as text')}catch(e){toast('Copy failed')}};
 $('#bNew').onclick=showStart;
 
 stage.addEventListener('click',e=>{
@@ -1722,7 +1758,7 @@ EXD.scope='all';
 function selSet(){const ts=tops();if(!ts.length||ts.some(t=>t===root))return null;const st=new Set();ts.forEach(t=>each(t,x=>st.add(x.id)));return st}
 function nodeSvg(n,dp){
   const r=n===root,l1=dp===1,bd=n.b===undefined?(r||l1):n.b;
-  const fam=(FF[n.ff]||"Manrope, Tahoma, 'Segoe UI', Arial, sans-serif");
+  const fam=(FF[n.ff||'times']||"Manrope, Tahoma, 'Segoe UI', Arial, sans-serif");
   const lines=String(n.text).split('\n'),fsz=n.fs||(r?18:15),lh=Math.round(fsz*1.35),cxn=n.x+n.w/2;
   return `<rect x="${n.x}" y="${n.y-hh(n)/2}" width="${n.w}" height="${hh(n)}" rx="${r?20:n._ck==='flow'?8:18}" fill="${r?(n.color||'#1d2433'):l1?n.color:'#ffffff'}" stroke="${r?(n.color||'#1d2433'):n.color}" stroke-width="2"${n.fl?' stroke-dasharray="6 4"':''}/><text x="${cxn}" y="${n.y-(lines.length-1)*lh/2}" text-anchor="middle" font-family="${fam}" font-size="${n.fs||(r?18:15)}" font-weight="${bd?700:500}"${n.i?' font-style="italic"':''} fill="${n.tc||(r||l1?'#ffffff':'#1d2433')}" style="unicode-bidi:plaintext">${lines.map((l,i)=>`<tspan x="${cxn}" dy="${i?lh:'.35em'}">${escH(l)}</tspan>`).join('')}</text>`;
 }
@@ -2084,7 +2120,7 @@ const C=[
   ['Mod+KeyC','Copy the selected topics',()=>copyTopics(false),'#bCp'],
   ['Mod+KeyX','Cut the selected topics',()=>copyTopics(true),'#bCt'],
   ['Mod+KeyV','Paste topics',()=>pasteTopics(),'#bPs'],
-  ['Alt+KeyC','Copy as text',click('#bCopy'),'#bCopy'],
+  ['Alt+KeyC','Copy as text',()=>window.copyAsText(),'#bCopy'],
   ['Mod+KeyA','Select all topics',()=>selectAll()],
   ['Mod+ArrowLeft','Select the parent topic',()=>navTo('p')],['Mod+ArrowRight','Select the first child topic',()=>navTo('c')],
   ['Mod+ArrowUp','Select the previous sibling',()=>navTo(-1)],['Mod+ArrowDown','Select the next sibling',()=>navTo(1)],
@@ -2238,7 +2274,7 @@ $('#bCp').onclick=()=>copyTopics(false);$('#bCt').onclick=()=>copyTopics(true);$
 
 /* ---------- where maps are kept: inside the app, a folder, or Google Drive ---------- */
 const STORE_OK=!!(window.mmApp&&window.mmApp.store);
-const SRC_LABEL={browser:'inside the app',folder:'folder',drive:'Google Drive'};
+const SRC_LABEL={browser:'inside the app',folder:'Folder',drive:'Google Drive'};
 let stInfoC=null,syncT=null,skipSync=false;
 const inflight=new Set();
 const entryOf=id=>idx.list.find(d=>d.id===id);
@@ -2250,7 +2286,7 @@ function refreshSyncLabel(){
   if(!STORE_OK||!e||!e.src||e.src==='browser'){setSync('','');return}
   if(e.conflict)setSync('Changed elsewhere','err');
   else if(e.dirty)setSync(syncT||inflight.has(e.id)?'Saving\u2026':'Not saved to '+SRC_LABEL[e.src]+' yet','busy');
-  else setSync('Saved \u00b7 '+SRC_LABEL[e.src],'ok');
+  else setSync('Saved - '+SRC_LABEL[e.src],'ok');
 }
 const fmtOf=e=>e.fmt||'mindmap';
 let syncId=null;
@@ -2449,6 +2485,7 @@ document.querySelectorAll('[data-ic]').forEach(b=>{b.innerHTML='<svg viewBox="0 
 
 // Font list: five fonts that have Arabic and Latin letters
 [['segoe','Segoe UI'],['arial','Arial'],['tahoma','Tahoma'],['times','Times New Roman'],['trad','Traditional Arabic']].forEach(([k,l])=>{const o=new Option(l,k);o.style.fontFamily=FF[k];$('#ff').add(o)});
+[10,12,14,15,16,18,20,24,28,32].forEach(v=>$('#fs').add(new Option(v,v)));
 Object.assign(FF,{segoe:"'Segoe UI', Tahoma, Arial, sans-serif",arial:"Arial, Helvetica, sans-serif",tahoma:"Tahoma, 'Segoe UI', sans-serif",times:"'Times New Roman', Times, serif",trad:"'Traditional Arabic', 'Times New Roman', serif"});
 document.querySelectorAll('#vaPop button').forEach(b=>b.onclick=()=>{closePops();setF('va',b.dataset.v)});
 $('#fcApply').onclick=()=>{if(pendTc!==null){applyTextColor(pendTc);pendTc=null}closePops()};
@@ -2472,7 +2509,7 @@ $('#bPaint').onclick=()=>{
   if(painter){paintOff();return}
   if(noSel){toast('Select a topic first, then press Format Painter.');return}
   const n=find(sel).n;
-  painter={ff:n.ff,fs:n.fs,b:n.b,i:n.i,tc:n.tc,va:n.va};
+  painter={ff:n.ff,fs:n.fs,b:n.b,i:n.i,tc:n.tc,va:n.va,color:n.color};
   $('#bPaint').classList.add('on');
   toast('Click the topics to copy this text style to. Press Esc to stop.');
 };
