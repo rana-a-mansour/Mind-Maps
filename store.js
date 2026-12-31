@@ -86,6 +86,25 @@ function registerStore({ app, ipcMain, dialog, shell, safeStorage, getWindow, ta
   handle("store:pending", () => usable(takePending()));
   handle("store:showItem", (file) => shell.showItemInFolder(path.resolve(file)));
   handle("store:driveLocation", (id) => drive.location(id));
+  // Spelling and grammar for one topic's text. LanguageTool checks it over the internet.
+  handle("proof:check", async ({ text, type }) => {
+    const body = new URLSearchParams({ text: String(text).slice(0, 20000), language: "auto", enabledOnly: "false" });
+    const r = await fetch("https://api.languagetool.org/v2/check", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body,
+    });
+    if (!r.ok) throw new Error("The spelling service did not answer. Check the internet connection.");
+    const j = await r.json();
+    return (j.matches || [])
+      .filter((m) => type === "ALL" || (m.rule && m.rule.category && m.rule.category.id === type))
+      .map((m) => ({
+        offset: m.offset,
+        length: m.length,
+        message: m.message,
+        replacements: (m.replacements || []).slice(0, 5).map((x) => x.value),
+      }));
+  });
   handle("store:driveFolders", () => drive.folders());
   handle("store:driveMakeFolder", (name) => drive.makeFolder(name));
   handle("store:driveUseFolder", (id) => drive.useFolder(id));

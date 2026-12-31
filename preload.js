@@ -16,6 +16,8 @@ contextBridge.exposeInMainWorld("mmApp", {
   onUpdate: (callback) => {
     ipcRenderer.on("update:status", (_event, state) => callback(state));
   },
+  // Spelling and grammar check of one topic's text.
+  proof: { check: (text, type) => call("proof:check", { text, type }) },
   // Saving maps in a folder or in Google Drive.
   store: {
     info: () => call("store:info"),
