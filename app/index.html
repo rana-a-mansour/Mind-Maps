@@ -268,6 +268,28 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .fx{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
 .fxs{font-size:13px;color:var(--mut)}
 .fxb{display:flex;flex-wrap:wrap;gap:6px}
+
+/* Home ribbon look */
+#sbar[hidden],#sbar [hidden]{display:none}
+#sRep{width:170px}
+#sRepW{display:flex;gap:6px;align-items:center}
+.ib{background:var(--panel);border:1px solid var(--line);width:36px;height:34px;border-radius:7px}
+.ib:hover{background:var(--hov,#eef2f7)}
+.ib svg{width:19px;height:19px}
+.ib.ib-a{width:38px;position:relative}
+.ab{font-family:Georgia,'Times New Roman',serif;font-size:18px;font-weight:600;line-height:1;color:var(--ink)}
+#fcFill{position:absolute;left:8px;right:8px;bottom:4px;height:3px;border-radius:2px;background:#1d2433;display:block;width:auto;box-shadow:none}
+#ff,#fs{height:34px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink);font:inherit;font-size:14px;padding:0 6px}
+#ff{min-width:150px}#fs{width:74px}
+.va{display:none}
+.pop-opt,.hrow{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;border:0;background:transparent;border-radius:6px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer;text-align:start;white-space:nowrap}
+.pop-opt:hover,.hrow:hover{background:rgba(120,130,150,.14)}
+.pop-opt sup,.pop-opt sub{font-size:.7em}
+.pop-opt span{color:var(--mut);font-size:12px;margin-inline-start:6px}
+.hrow.cur{font-weight:700;cursor:default}
+.hnone,.pophd{font-size:12px;color:var(--mut);padding:4px 10px}
+.histl{display:flex;flex-direction:column;max-height:50vh;overflow:auto;min-width:240px}
+#vaPop{min-width:170px}
 </style>
 </head>
 <body>
@@ -291,6 +313,14 @@ button:disabled{opacity:.45;cursor:not-allowed}
     </div>
     <div class="tp" data-t="home">
       <div class="g"><div class="gi">
+        <button class="ib" id="bUndo" data-ic="undo" data-tip="Undo"></button>
+        <button class="ib" id="bRedo" data-ic="redo" data-tip="Redo"></button>
+        <span class="wrap">
+          <button class="ib" id="bHist" data-ic="hist" data-tip="History: pick a step to go back to" aria-haspopup="true"></button>
+          <div id="histPop" class="popm" hidden><div class="pophd">History</div><div id="histList" class="histl"></div></div>
+        </span>
+      </div><div class="gl">History</div></div>
+      <div class="g"><div class="gi">
         <button class="ib" id="bPaint" data-ic="paint" data-tip="Format Painter"></button>
         <button class="ib" id="bPs" data-ic="paste" data-tip="Paste"></button>
         <button class="ib" id="bCt" data-ic="cut" data-tip="Cut"></button>
@@ -301,24 +331,29 @@ button:disabled{opacity:.45;cursor:not-allowed}
       <div class="g"><div class="gi">
         <select id="ff" aria-label="Font" title="Font"><option value="">Default font</option></select>
         <select id="fs" aria-label="Font size" title="Font size"><option value="">Size</option><option>12</option><option>14</option><option>16</option><option>18</option><option>20</option><option>24</option></select>
-        <button class="ib tx-b" id="fB" data-tip="Bold"><b>B</b></button>
-        <button class="ib tx-i" id="fI" data-tip="Italic"><i>I</i></button>
-        <span class="va" id="vaG">
-          <button class="ib" data-v="" data-tip="Normal position">x</button>
-          <button class="ib" data-v="sup" data-tip="Superscript: small and raised">x<sup>2</sup></button>
-          <button class="ib" data-v="sub" data-tip="Subscript: small and lowered">x<sub>2</sub></button>
-        </span>
         <span class="wrap">
-          <button class="cdot" id="fcBtn" data-tip="Text color" aria-haspopup="true"><span id="fcFill"></span></button>
+          <button class="ib ib-a" id="fcBtn" data-tip="Text and branch color" aria-haspopup="true"><span class="ab">A</span><span id="fcFill"></span></button>
           <div id="fcPop" class="popm" hidden>
             <span id="tsws" class="swrow"></span>
             <span class="pmrow"><span class="cw" id="cwt" title="Custom color"><input type="color" id="ct" value="#1d2433" aria-label="Custom text color"></span><button class="apply" id="fcApply">Apply</button></span>
           </div>
         </span>
-      </div><div class="gl">Font style</div></div>
+        <button class="ib tx-b" id="fB" data-tip="Bold"><b>B</b></button>
+        <button class="ib tx-i" id="fI" data-tip="Italic"><i>I</i></button>
+        <span class="wrap">
+          <button class="ib" id="vaBtn" data-tip="Position: normal, superscript or subscript" aria-haspopup="true"><span id="vaGlyph">x</span></button>
+          <div id="vaPop" class="popm" hidden>
+            <button class="pop-opt" data-v="">x<span>Normal</span></button>
+            <button class="pop-opt" data-v="sup">x<sup>2</sup><span>Superscript</span></button>
+            <button class="pop-opt" data-v="sub">x<sub>2</sub><span>Subscript</span></button>
+          </div>
+        </span>
+      </div><div class="gl">Font Style</div></div>
       <div class="g"><div class="gi">
-        <button class="ib" id="bSearch" data-ic="search" data-tip="Find (Ctrl+F)"></button>
-        <button class="ib" id="bRepl" data-ic="repl" data-tip="Find and replace"></button>
+        <span class="wrap">
+          <button class="ib" id="bSearch" data-ic="search" data-tip="Find"></button>
+          <div id="srPop" class="popm" hidden><button class="pop-opt" id="srFind">Find</button><button class="pop-opt" id="srRep">Find and replace</button></div>
+        </span>
         <span class="wrap">
           <button class="ib" id="bCorr" data-ic="spell" data-tip="Spelling and grammar" aria-haspopup="true"></button>
           <div id="corPop" class="popm" hidden>
@@ -328,10 +363,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
           </div>
         </span>
       </div><div class="gl">Review</div></div>
-      <div class="g"><div class="gi">
-        <button class="ib" id="bUndo" data-ic="undo" data-tip="Undo"></button>
-        <button class="ib" id="bRedo" data-ic="redo" data-tip="Redo"></button>
-      </div><div class="gl">History</div></div>
     </div>
     <div class="tp" data-t="insert" hidden>
       <div class="g"><div class="gi"><button id="iC">Child topic</button><button id="iS">Sibling</button><button id="iP">Parent</button><button id="iF" title="A topic that is not attached to the map; you can give it its own branches">Floating topic</button></div><div class="gl">Topics</div></div>
@@ -367,7 +398,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
   </div>
   <div id="main">
     <div id="cv"><div id="stage"><svg id="links"></svg></div>
-      <div id="sbar" hidden><input type="text" id="sq" placeholder="Search topics and notes" aria-label="Search"><span id="sc"></span><button id="sPrev" title="Previous match" aria-label="Previous match">&#9650;</button><button id="sNext" title="Next match (Enter)" aria-label="Next match">&#9660;</button><button id="sClose" title="Close search (Esc)" aria-label="Close search">&#10005;</button></div><div id="mq" hidden></div><div id="hint">Drag a topic to move it (drop it onto another topic to nest it). Drag empty space to select several. Press ? for all keyboard shortcuts.</div></div>
+      <div id="sbar" hidden><input type="text" id="sq" placeholder="Search topics and notes" aria-label="Search"><span id="sRepW" hidden><input type="text" id="sRep" placeholder="Replace with" aria-label="Replace with"><button id="sRepGo">Replace all</button></span><span id="sc"></span><button id="sPrev" title="Previous match" aria-label="Previous match">&#9650;</button><button id="sNext" title="Next match (Enter)" aria-label="Next match">&#9660;</button><button id="sClose" title="Close search (Esc)" aria-label="Close search">&#10005;</button></div><div id="mq" hidden></div><div id="hint">Drag a topic to move it (drop it onto another topic to nest it). Drag empty space to select several. Press ? for all keyboard shortcuts.</div></div>
     <aside id="side">
       <h3 id="pt"></h3>
       <div class="nh"><h4>Notes</h4><button id="nAdd" title="Add a new note to this topic">+ Add New</button></div>
@@ -449,7 +480,7 @@ const TC=['#1d2433','#ffffff','#e5484d','#0091ff','#30a46c','#d9a000'];
 const $=s=>document.querySelector(s),cv=$('#cv'),stage=$('#stage'),svg=$('#links');
 const uid=()=>Math.random().toString(36).slice(2,9);
 const mk=(t,c)=>({id:uid(),text:t,children:[],note:'',color:c,collapsed:false,ts:Date.now()});
-let root,sel,selRel=null,noSel=false,moversNext=null,fixedNext=null,dcl={id:null,t:0},ms=new Set(),view={x:0,y:0,k:1},undo=[],redo=[];
+let root,sel,selRel=null,noSel=false,moversNext=null,fixedNext=null,dcl={id:null,t:0},ms=new Set(),view={x:0,y:0,k:1},undo=[],redo=[],undoL=[],redoL=[];
 const ctx=document.createElement('canvas').getContext('2d');
 
 function sample(){
@@ -473,7 +504,7 @@ function find(id,n=root,p=null){if(n.id===id)return{n,p};for(const c of n.childr
 const REP=(k,v)=>(k[0]==='_'||k==='x'||k==='y'||k==='w')?undefined:v;
 const ser=(o,sp)=>JSON.stringify(o,REP,sp);
 let freshId=null;
-function snap(){freshId=null;undo.push(ser(root));if(undo.length>100)undo.shift();redo=[]}
+function snap(l){freshId=null;undo.push(ser(root));undoL.length=undo.length-1;undoL.push(l||'Change');if(undo.length>100){undo.shift();undoL.shift()}redo=[];redoL=[]}
 function commit(){layout();const mv=moversNext,fx=fixedNext;moversNext=null;fixedNext=null;resolveAll(mv,fx);save();render();panel();showName()}
 
 /* ---------- i18n (replaced by the language module) ---------- */
@@ -701,7 +732,7 @@ function render(){
     e.dataset.id=n.id;e.style.cssText=`left:${n.x}px;top:${n.y-hh(n)/2}px;width:${n.w}px;height:${hh(n)}px;--c:${n.color}`;if(hh(n)>H)e.style.lineHeight=Math.round((n.fs||(n===root?18:15))*1.35)+'px';
     e.setAttribute('role','treeitem');e.setAttribute('aria-level',d+1);e.setAttribute('aria-selected',ms.has(n.id)?'true':'false');e.setAttribute('aria-label',n.text);e.tabIndex=n.id===sel?0:-1;
     if(n.children.length&&n!==root)e.setAttribute('aria-expanded',n.collapsed?'false':'true');
-    if(n.fs)e.style.fontSize=n.fs+'px';if(n.b!==undefined)e.style.fontWeight=n.b?700:500;if(n.i)e.style.fontStyle='italic';if(n.ff)e.style.fontFamily=FF[n.ff];if(n.tc)e.style.color=n.tc;
+    if(n.fs)e.style.fontSize=n.fs+'px';if(n.b!==undefined)e.style.fontWeight=n.b?700:500;if(n.i)e.style.fontStyle='italic';if(n.ff)e.style.fontFamily=FF[n.ff];if(n.tc)e.style.color=n.tc;if(n===root){e.style.background=n.color||'#1d2433';e.style.borderColor=n.color||'#1d2433';if(!n.tc)e.style.color=inkOn(n.color)}
     const t=document.createElement('span');t.className='tx';t.textContent=n.text;t.dir='auto';e.appendChild(t);
     const add=(cls,a,txt,title)=>{const i=document.createElement('i');i.className=cls;if(a)i.dataset.a=a;i.textContent=txt;i.title=title;e.appendChild(i);return i};
     const cs=csOf(n),csb=cs==='t'?'d':cs,hasK=n.children.length>0;
@@ -863,7 +894,7 @@ function avoidOverlap(c){
 }
 function addChild(){
   if(noSel){toast('Select a topic first.');return}
-  const {n}=find(sel);snap();
+  const {n}=find(sel);snap('Add topic');
   const c=mk('New topic',n===root?PAL[root.children.length%PAL.length]:n.color);
   const pre=posMap();n.collapsed=false;n.children.push(c);sel=c.id;placeNew(c,pre);freshId=c.id;edit(c.id);
 }
@@ -876,23 +907,25 @@ function addSib(before){
 function addParent(){
   if(noSel){toast('Select a topic first.');return}
   const f=find(sel);if(!f.p||f.n.fl)return;
-  snap();const c=mk('New topic',f.n.color);
+  snap('Add parent');const c=mk('New topic',f.n.color);
   f.p.children[f.p.children.indexOf(f.n)]=c;c.children.push(f.n);sel=c.id;commit();freshId=c.id;edit(c.id);
 }
 function del(){
   if(selRel){delRel();return}
   const ts=tops().filter(n=>n!==root);if(!ts.length)return;
-  const pid=find(ts[0].id).p.id;snap();
+  const pid=find(ts[0].id).p.id;snap('Delete topic');
   ts.forEach(n=>{const f=find(n.id);f.p.children=f.p.children.filter(c=>c!==n)});
   root.rels=(root.rels||[]).filter(r=>find(r.a)&&find(r.b));
   sel=pid;ms=new Set([pid]);commit();
 }
 function toggle(){if(noSel)return;const {n}=find(sel);if(!n.children.length||n===root)return;snap();n.collapsed=!n.collapsed;commit()}
-function recolor(c){snap();const w=x=>{x.color=c;x.children.forEach(w)};ms.forEach(id=>{const n=find(id).n;if(n===root)n.color=c;else w(n)});commit()}
+function recolor(c){snap('Branch color');const w=x=>{x.color=c;x.children.forEach(w)};ms.forEach(id=>{const n=find(id).n;if(n===root)n.color=c;else w(n)});commit()}
 function step(back){
-  const s=back?undo:redo,o=back?redo:undo;if(!s.length)return;
+  const s=back?undo:redo,o=back?redo:undo,sl=back?undoL:redoL,ol=back?redoL:undoL;if(!s.length)return;
   let r;try{r=JSON.parse(s[s.length-1])}catch(e){s.pop();toast('That step could not be restored.');return}
-  s.pop();o.push(ser(root));root=r;selRel=null;
+  const lab=sl[s.length-1]||'Change';sl.length=s.length-1;
+  s.pop();o.push(ser(root));ol.length=o.length-1;ol.push(lab);
+  root=r;selRel=null;
   if(!find(sel))sel=root.id;ms=new Set([sel]);commit();
 }
 const asText=(n=root,d=0)=>'  '.repeat(d)+(d?'- ':'')+n.text.replace(/\n/g,' ')+'\n'+n.children.map(c=>asText(c,d+1)).join('');
@@ -911,7 +944,7 @@ function syncLay(){
 }
 function setLayout(v){
   if(String(v).startsWith('__'))return;
-  snap();const isPre=PRE.some(a=>a[0]===v);
+  snap('Layout');const isPre=PRE.some(a=>a[0]===v);
   ms.forEach(id=>{const n=find(id).n;all(n,x=>{delete x.px;delete x.py;if(isPre){delete x.dx;delete x.dy}});n.layout=v||undefined});
   commit();if(isPre)fit();
 }
@@ -940,7 +973,7 @@ document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
 const openP=()=>$('#side').classList.add('open');
 $('#iC').onclick=addChild;$('#iS').onclick=()=>addSib();$('#iP').onclick=addParent;
 $('#iN').onclick=()=>{openP();addNote()};
-function setF(k,v){snap();const pre=posMap();ms.forEach(id=>{const n=find(id).n;if(v===''||v===undefined)delete n[k];else n[k]=v});[...ms].forEach(id=>{const f=find(id);if(f)pinChain(pre,f.n)});moversNext=new Set(ms);commit()}
+function setF(k,v){snap({ff:'Font',fs:'Font size',b:'Bold',i:'Italic',va:'Position',tc:'Text color'}[k]||'Format');const pre=posMap();ms.forEach(id=>{const n=find(id).n;if(v===''||v===undefined)delete n[k];else n[k]=v});[...ms].forEach(id=>{const f=find(id);if(f)pinChain(pre,f.n)});moversNext=new Set(ms);commit()}
 var pendTc=null;
 function paintDot(c){$('#fcFill').style.background=c||'#1d2433'}
 function syncFont(){
@@ -949,7 +982,7 @@ function syncFont(){
   $('#cb').value=n.color;$('#bcDot').style.background=n.color;$('#ct').value=n.tc||'#1d2433';
   $('#cwb').style.setProperty('--cv',PAL.includes(n.color)||n.color==='#1d2433'?'transparent':n.color);
   $('#cwt').style.setProperty('--cv',n.tc&&!TC.includes(n.tc)?n.tc:'transparent');
-  document.querySelectorAll('#vaG button').forEach(b=>b.classList.toggle('on',(n.va||'')===b.dataset.v));
+  $('#vaGlyph').innerHTML=n.va==='sup'?'x<sup>2</sup>':n.va==='sub'?'x<sub>2</sub>':'x';document.querySelectorAll('#vaPop button').forEach(b=>b.classList.toggle('on',(n.va||'')===b.dataset.v));
   pendTc=null;paintDot(n.tc);
 }
 $('#ff').onchange=e=>setF('ff',e.target.value);
@@ -1386,6 +1419,7 @@ function startLP(e){
   },520);
 }
 cv.addEventListener('pointerdown',e=>{
+  if(e.target.closest('#sbar,#sRepW'))return;
   ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(ptrs.size===2){
     endLP();nd=null;mq=null;drag=null;$('#mq').hidden=true;
@@ -1461,7 +1495,7 @@ function cancelDrag(){
   const d=nd;if(!d||!d.on)return false;
   nd=null;mq=null;cv.classList.remove('pan');hideGuides();
   d.items.forEach(i=>{if(i.dx)i.n.dx=i.dx;else delete i.n.dx;if(i.dy)i.n.dy=i.dy;else delete i.n.dy});
-  undo.pop();render();return true;
+  undo.pop();undoL.length=undo.length;render();return true;
 }
 function endPtr(){
   const d=nd,q=mq;nd=null;mq=null;drag=null;cv.classList.remove('pan');$('#mq').hidden=true;hideGuides();
@@ -1593,7 +1627,7 @@ function refreshRecent(){
   const s=$('#fRec');s.innerHTML='<option value="">Recent maps…</option>';
   [...idx.list].sort((a,b)=>b.t-a.t).slice(0,10).forEach(d=>{const o=document.createElement('option');o.value=d.id;o.textContent=d.name+(d.id===docId?' (current)':'');s.appendChild(o)});
 }
-function useDoc(id,name,r){closeSearch(true);hideStart();migrate(r);r.collapsed=false;docId=id;docName=r.text||name;root=r;sel=r.id;ms=new Set([sel]);undo=[];redo=[];save();render();panel();fit();showName();refreshRecent()}
+function useDoc(id,name,r){closeSearch(true);hideStart();migrate(r);r.collapsed=false;docId=id;docName=r.text||name;root=r;sel=r.id;ms=new Set([sel]);undo=[];redo=[];undoL=[];redoL=[];save();render();panel();fit();showName();refreshRecent()}
 function newMap(){save();const nm=T('New map');useDoc(uid(),nm,mk(nm,'#1d2433'));edit(root.id)}
 function switchDocLocal(id){
   const e=idx.list.find(d=>d.id===id);let r=null;if(!e)return;
@@ -1690,7 +1724,7 @@ function nodeSvg(n,dp){
   const r=n===root,l1=dp===1,bd=n.b===undefined?(r||l1):n.b;
   const fam=(FF[n.ff]||"Manrope, Tahoma, 'Segoe UI', Arial, sans-serif");
   const lines=String(n.text).split('\n'),fsz=n.fs||(r?18:15),lh=Math.round(fsz*1.35),cxn=n.x+n.w/2;
-  return `<rect x="${n.x}" y="${n.y-hh(n)/2}" width="${n.w}" height="${hh(n)}" rx="${r?20:n._ck==='flow'?8:18}" fill="${r?'#1d2433':l1?n.color:'#ffffff'}" stroke="${r?'#1d2433':n.color}" stroke-width="2"${n.fl?' stroke-dasharray="6 4"':''}/><text x="${cxn}" y="${n.y-(lines.length-1)*lh/2}" text-anchor="middle" font-family="${fam}" font-size="${n.fs||(r?18:15)}" font-weight="${bd?700:500}"${n.i?' font-style="italic"':''} fill="${n.tc||(r||l1?'#ffffff':'#1d2433')}" style="unicode-bidi:plaintext">${lines.map((l,i)=>`<tspan x="${cxn}" dy="${i?lh:'.35em'}">${escH(l)}</tspan>`).join('')}</text>`;
+  return `<rect x="${n.x}" y="${n.y-hh(n)/2}" width="${n.w}" height="${hh(n)}" rx="${r?20:n._ck==='flow'?8:18}" fill="${r?(n.color||'#1d2433'):l1?n.color:'#ffffff'}" stroke="${r?(n.color||'#1d2433'):n.color}" stroke-width="2"${n.fl?' stroke-dasharray="6 4"':''}/><text x="${cxn}" y="${n.y-(lines.length-1)*lh/2}" text-anchor="middle" font-family="${fam}" font-size="${n.fs||(r?18:15)}" font-weight="${bd?700:500}"${n.i?' font-style="italic"':''} fill="${n.tc||(r||l1?'#ffffff':'#1d2433')}" style="unicode-bidi:plaintext">${lines.map((l,i)=>`<tspan x="${cxn}" dy="${i?lh:'.35em'}">${escH(l)}</tspan>`).join('')}</text>`;
 }
 function buildExport(o){
   layout();
@@ -1870,7 +1904,7 @@ $('#fi').onchange=e=>readFile(e.target,(f,t)=>{
 /* ---------- search ---------- */
 let hits=[],hitI=-1,hitSet=new Set();
 function allText(n){let t=n.text.toLowerCase()+' '+(n.links||[]).map(x=>(x.t||'')+' '+x.u).join(' ').toLowerCase();(n.notes||[]).forEach(x=>{t+=' '+(x.t||'').toLowerCase()+' '+txtOf(x.h).toLowerCase()});return t}
-function openSearch(){$('#sbar').hidden=false;$('#sq').focus();$('#sq').select()}
+function openSearch(rep){$('#sbar').hidden=false;$('#sRepW').hidden=!rep;$('#sq').focus();$('#sq').select()}
 function closeSearch(quiet){hits=[];hitSet=new Set();hitI=-1;$('#sbar').hidden=true;$('#sq').value='';$('#sc').textContent='';if(!quiet)render()}
 function doSearch(){
   const q=$('#sq').value.trim().toLowerCase();hits=[];
@@ -1888,7 +1922,6 @@ function goHit(){
   panel();save();$('#sc').textContent=(hitI+1)+'/'+hits.length;
 }
 function stepHit(d){if(!hits.length)return;hitI=(hitI+d+hits.length)%hits.length;goHit()}
-$('#bSearch').onclick=openSearch;
 $('#sq').addEventListener('input',doSearch);
 $('#sq').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();stepHit(e.shiftKey?-1:1)}else if(e.key==='Escape')closeSearch()});
 $('#sNext').onclick=()=>stepHit(1);$('#sPrev').onclick=()=>stepHit(-1);$('#sClose').onclick=()=>closeSearch();
@@ -2004,7 +2037,7 @@ const G=[
   ['Mod+Shift+KeyS','Save As',click('#fSaveAs'),'#fSaveAs'],
   ['Mod+KeyO','Open a map file',click('#fOpen'),'#fOpen'],
   ['Mod+KeyP','Print',click('#fPrint'),'#fPrint'],
-  ['Mod+KeyF','Search',click('#bSearch'),'#bSearch'],
+  ['Mod+KeyF','Search',()=>openSearch(false),'#bSearch'],
   ['F3','Next search match',()=>$('#sbar').hidden?openSearch():stepHit(1)],
   ['Shift+F3','Previous search match',()=>stepHit(-1)],
   ['Alt+KeyN','New map (start screen)',click('#bNew'),'#bNew'],
@@ -2408,21 +2441,28 @@ const IC={
   repl:'<path d="M4 8h11M11.5 4.5L15 8l-3.5 3.5"/><path d="M20 16H9M12.5 12.5L9 16l3.5 3.5"/>',
   spell:'<path d="M3.5 19L8.5 5l5 14M5.8 13.5h5.4"/><path d="M15.5 8.5l2.5 2.5 4.5-5"/>',
   undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
-  redo:'<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>'
+  redo:'<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>',
+  hist:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  x:''
 };
 document.querySelectorAll('[data-ic]').forEach(b=>{b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[b.dataset.ic]+'</svg>';b.setAttribute('aria-label',b.dataset.tip)});
 
 // Font list: five fonts that have Arabic and Latin letters
 [['segoe','Segoe UI'],['arial','Arial'],['tahoma','Tahoma'],['times','Times New Roman'],['trad','Traditional Arabic']].forEach(([k,l])=>{const o=new Option(l,k);o.style.fontFamily=FF[k];$('#ff').add(o)});
 Object.assign(FF,{segoe:"'Segoe UI', Tahoma, Arial, sans-serif",arial:"Arial, Helvetica, sans-serif",tahoma:"Tahoma, 'Segoe UI', sans-serif",times:"'Times New Roman', Times, serif",trad:"'Traditional Arabic', 'Times New Roman', serif"});
-document.querySelectorAll('#vaG button').forEach(b=>b.onclick=()=>setF('va',b.dataset.v));
-$('#fcApply').onclick=()=>{if(pendTc!==null){setF('tc',pendTc);pendTc=null}closePops()};
+document.querySelectorAll('#vaPop button').forEach(b=>b.onclick=()=>{closePops();setF('va',b.dataset.v)});
+$('#fcApply').onclick=()=>{if(pendTc!==null){applyTextColor(pendTc);pendTc=null}closePops()};
 
 // small popovers (colour, correction)
 function closePops(){document.querySelectorAll('.wrap>.popm').forEach(p=>p.hidden=true)}
 function togglePop(id){const p=$(id),was=p.hidden;closePops();p.hidden=!was}
 $('#fcBtn').onclick=e=>{e.stopPropagation();togglePop('#fcPop')};
 $('#bCorr').onclick=e=>{e.stopPropagation();togglePop('#corPop')};
+$('#bSearch').onclick=e=>{e.stopPropagation();togglePop('#srPop')};
+$('#srFind').onclick=()=>{closePops();openSearch(false)};
+$('#srRep').onclick=()=>{closePops();openSearch(true)};
+$('#bHist').onclick=e=>{e.stopPropagation();histRender();togglePop('#histPop')};
+$('#vaBtn').onclick=e=>{e.stopPropagation();togglePop('#vaPop')};
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.wrap'))closePops()},true);
 
 // Format Painter: copy the text style of the selected topic, then click topics to paint them
@@ -2445,19 +2485,6 @@ cv.addEventListener('pointerdown',e=>{
   commit();
 },true);
 document.addEventListener('keydown',e=>{if(painter&&e.key==='Escape')paintOff()});
-
-// Find and replace: changes the text of every topic (notes are not changed)
-$('#bRepl').onclick=()=>{
-  const f=mkE('input',{type:'text',placeholder:'Find',dir:'auto'}),r=mkE('input',{type:'text',placeholder:'Replace with',dir:'auto'});
-  dialog('Find and replace',mkCol(mkE('label',{},'Find ',f),mkE('label',{},'Replace with ',r),mkE('small',{textContent:'Changes the topics in the whole map. Notes are not changed.'})),'Replace all',()=>{
-    const q=f.value;if(!q){toast('Type what to find.');return false}
-    let n=0;all(root,t=>{if(t.text.includes(q))n+=t.text.split(q).length-1});
-    if(!n){toast('Nothing found.');return false}
-    snap();all(root,t=>{if(t.text.includes(q))t.text=t.text.split(q).join(r.value)});commit();
-    toast('Replaced '+n+(n===1?' time':' times'));
-  });
-  setTimeout(()=>f.focus(),0);
-};
 
 // Spelling and grammar, for the selected topics or the whole map
 const cor={type:'TYPOS',scope:'sel'};
@@ -2508,6 +2535,36 @@ function showFixes(items){
 }
 
 // Export As from the File tab opens its box straight away
+
+/* ---------- Home ribbon: colour from the A button, history list, replace in search ---------- */
+function inkOn(c){const h=String(c||'#1d2433').replace('#','');const v=h.length===3?h.split('').map(x=>x+x).join(''):h;const r=parseInt(v.slice(0,2),16),g=parseInt(v.slice(2,4),16),b=parseInt(v.slice(4,6),16);return(r*299+g*587+b*114)/1000>150?'#1d2433':'#ffffff'}
+// The A colour sets the text, the topic colour and its branch line together. '' = automatic text colour.
+function applyTextColor(c){
+  snap('Text color');
+  ms.forEach(id=>{const n=find(id).n;if(c){n.tc=c;n.color=c}else delete n.tc});
+  commit();
+}
+// History: every step is listed by its name; click one to go back to it (or forward, for undone steps)
+function goPos(p){let g=0;while(undo.length>p&&g++<1000)step(true);while(undo.length<p&&g++<1000)step(false)}
+function histRender(){
+  const L=$('#histList');L.textContent='';
+  const P=undo.length,F=redo.length;
+  if(!P&&!F){L.appendChild(mkE('div',{className:'hnone',textContent:'No changes yet.'}));return}
+  const row=(t,cur,fn)=>{const b=mkB(t,fn);b.className='hrow'+(cur?' cur':'');L.appendChild(b)};
+  for(let t=F;t>=1;t--)row(redoL[F-t]||'Change',false,()=>{closePops();goPos(P+t)});
+  row('Current state',true,null);
+  for(let k=P-1;k>=0;k--)row(undoL[k]||'Change',false,()=>{closePops();goPos(k)});
+}
+// Search and replace: changes the text of every topic in the whole map
+$('#sRepGo').onclick=()=>{
+  const q=$('#sq').value,r=$('#sRep').value;
+  if(!q){toast('Type what to find first.');return}
+  let n=0;all(root,t=>{if(t.text.includes(q))n+=t.text.split(q).length-1});
+  if(!n){toast('Nothing found.');return}
+  snap('Replace text');all(root,t=>{if(t.text.includes(q))t.text=t.text.split(q).join(r)});commit();
+  toast('Replaced '+n+(n===1?' time':' times'));
+  doSearch();
+};
 </script>
 <script src="formats.js"></script>
 <script src="file-menu.js"></script>
