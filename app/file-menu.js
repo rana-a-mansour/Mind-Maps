@@ -56,6 +56,18 @@ function recentDialog(){
 }
 $('#stRecentBtn').onclick=recentDialog;
 
+/* copy in one of the text formats: from Export As */
+async function exportCopy(fmt){
+  if(!STORE_OK){toast('Exporting files works in the installed app.');return}
+  try{
+    const p=await api().saveDialog({name:docName,formats:[[fmt,MMF.label(fmt)]],current:fmt});
+    if(!p)return;
+    const r=await api().write('folder',{rid:p.path,data:await contents(fmt),fresh:true});
+    toast('Exported to '+r.rid+'.');
+  }catch(x){toast('Could not export: '+x.message)}
+}
+window.exportCopy=exportCopy;
+
 /* saving */
 const oSync=queueSync;
 queueSync=()=>{const e=cur();if(skipSync||!linked(e))return;
@@ -285,7 +297,7 @@ function show(at){
     null,it('Save',()=>save1()),
     sub('Save As',()=>[it('This device…',()=>STORE_OK?toDevice():saveAsTwo()),it('Google Drive…',()=>toDrive())]),
     it('Auto save',()=>{localStorage.setItem('mm-auto',auto()?'0':'1');queueSync()},{sw:true}),
-    null,it('Import From',()=>pick.click()),sub('Export As',()=>[it('Save a copy…',()=>STORE_OK?toDevice(null,true):saveAsTwo()),null,...pictures()]),it('Print',printMap),
+    null,it('Import From',()=>pick.click()),it('Export As…',()=>window.openExportAs()),it('Print',printMap),
     null,it('Share link',()=>share(false)),it('Add member',()=>share(true)),
     null,it('Options',options),it('Properties',properties),it('Help',showKeys),it('Close',close)
   ],0,r.left,r.bottom);

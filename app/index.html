@@ -241,6 +241,33 @@ button:disabled{opacity:.45;cursor:not-allowed}
 #ll .ni a{text-decoration:none}
 #sync{font-size:12px;color:var(--mut);padding:0 8px;align-self:center;white-space:nowrap}
 #sync[data-k="ok"]{color:#30a46c}#sync[data-k="err"]{color:#e5484d}#sync[data-k="busy"]{color:var(--mut)}
+
+/* ribbon icons, tooltips and popovers */
+.ib{width:34px;height:34px;display:inline-grid;place-items:center;position:relative;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--ink);cursor:pointer;font:inherit;font-size:14px;padding:0}
+.ib:hover{background:var(--hov,rgba(120,130,150,.14))}
+.ib.on{background:rgba(0,145,255,.14);border-color:var(--acc)}
+.ib:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.ib svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ib[data-tip]::after,.cdot[data-tip]::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#1d2433;color:#fff;font-size:12px;line-height:1.3;padding:4px 8px;border-radius:6px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s;z-index:60}
+.ib:hover::after,.ib:focus-visible::after,.cdot:hover::after{opacity:1;}
+.ib sup{vertical-align:super;font-size:.6em;line-height:0}
+.ib sub{vertical-align:sub;font-size:.6em;line-height:0}
+.tp[data-t="home"]{overflow:visible}
+#ff{min-width:132px}#fs{width:72px}
+.va{display:inline-flex;gap:2px;padding:0 4px;border-left:1px solid var(--line);margin-left:2px}
+.cdot{width:26px;height:26px;border-radius:50%;padding:3px;border:0;cursor:pointer;background:conic-gradient(#e5484d,#d9a000,#30a46c,#0091ff,#8e4ec6,#e5484d);position:relative}
+#fcFill{display:block;width:100%;height:100%;border-radius:50%;background:#1d2433;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.wrap{position:relative;display:inline-flex;align-items:center}
+.wrap>.popm{position:absolute;top:calc(100% + 8px);left:0;z-index:30;display:flex;flex-direction:column;gap:10px;min-width:240px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.14)}
+.wrap>.popm[hidden]{display:none}
+.swrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pmrow{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.pmr{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}
+.apply{padding:6px 12px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;font:inherit;font-size:13px;cursor:pointer;align-self:flex-end}
+.fixes{display:flex;flex-direction:column;gap:8px;max-height:55vh;overflow:auto;min-width:320px}
+.fx{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.fxs{font-size:13px;color:var(--mut)}
+.fxb{display:flex;flex-wrap:wrap;gap:6px}
 </style>
 </head>
 <body>
@@ -250,7 +277,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
       <button class="tab" data-t="file">File</button>
       <button class="tab on" data-t="home">Home</button>
       <button class="tab" data-t="insert">Insert</button>
-      <button class="tab" data-t="font">Font</button>
       <button class="tab" data-t="layout">Layout</button>
       <button class="tab" data-t="view">View</button>
       <span id="dn"></span><span id="sync"></span>
@@ -264,23 +290,53 @@ button:disabled{opacity:.45;cursor:not-allowed}
       <div class="g" id="fUpdG"><div class="gi"><button id="fUpd" title="Install an update file without reinstalling the program">Update program</button></div><div class="gl">Program</div></div>
     </div>
     <div class="tp" data-t="home">
-      <div class="g"><div class="gi"><button id="bUndo">Undo</button><button id="bRedo">Redo</button></div><div class="gl">History</div></div>
-      <div class="g"><div class="gi"><button id="bDel">Delete topic</button></div><div class="gl">Edit</div></div>
-      <div class="g"><div class="gi"><button id="bCp" title="Copy the selected topics">Copy</button><button id="bCt" title="Cut the selected topics">Cut</button><button id="bPs" title="Paste topics here, in this map or another one">Paste</button><button id="bCopy">Copy as text</button></div><div class="gl">Clipboard</div></div>
-      <div class="g"><div class="gi"><button id="bSearch" title="Search topics and notes (Ctrl+F)">Search</button></div><div class="gl">Find</div></div>
+      <div class="g"><div class="gi">
+        <button class="ib" id="bPaint" data-ic="paint" data-tip="Format Painter"></button>
+        <button class="ib" id="bPs" data-ic="paste" data-tip="Paste"></button>
+        <button class="ib" id="bCt" data-ic="cut" data-tip="Cut"></button>
+        <button class="ib" id="bCp" data-ic="copy" data-tip="Copy"></button>
+        <button class="ib" id="bCopy" data-ic="text" data-tip="Copy as text"></button>
+        <button class="ib" id="bDel" data-ic="trash" data-tip="Delete topic"></button>
+      </div><div class="gl">Clipboard</div></div>
+      <div class="g"><div class="gi">
+        <select id="ff" aria-label="Font" title="Font"><option value="">Default font</option></select>
+        <select id="fs" aria-label="Font size" title="Font size"><option value="">Size</option><option>12</option><option>14</option><option>16</option><option>18</option><option>20</option><option>24</option></select>
+        <button class="ib tx-b" id="fB" data-tip="Bold"><b>B</b></button>
+        <button class="ib tx-i" id="fI" data-tip="Italic"><i>I</i></button>
+        <span class="va" id="vaG">
+          <button class="ib" data-v="" data-tip="Normal position">x</button>
+          <button class="ib" data-v="sup" data-tip="Superscript: small and raised">x<sup>2</sup></button>
+          <button class="ib" data-v="sub" data-tip="Subscript: small and lowered">x<sub>2</sub></button>
+        </span>
+        <span class="wrap">
+          <button class="cdot" id="fcBtn" data-tip="Text color" aria-haspopup="true"><span id="fcFill"></span></button>
+          <div id="fcPop" class="popm" hidden>
+            <span id="tsws" class="swrow"></span>
+            <span class="pmrow"><span class="cw" id="cwt" title="Custom color"><input type="color" id="ct" value="#1d2433" aria-label="Custom text color"></span><button class="apply" id="fcApply">Apply</button></span>
+          </div>
+        </span>
+      </div><div class="gl">Font style</div></div>
+      <div class="g"><div class="gi">
+        <button class="ib" id="bSearch" data-ic="search" data-tip="Find (Ctrl+F)"></button>
+        <button class="ib" id="bRepl" data-ic="repl" data-tip="Find and replace"></button>
+        <span class="wrap">
+          <button class="ib" id="bCorr" data-ic="spell" data-tip="Spelling and grammar" aria-haspopup="true"></button>
+          <div id="corPop" class="popm" hidden>
+            <div class="pmr"><span>Check for</span><div class="seg" id="corT"><button data-v="TYPOS">Spelling</button><button data-v="GRAMMAR">Grammar</button><button data-v="ALL">Language</button></div></div>
+            <div class="pmr"><span>Where</span><div class="seg" id="corS"><button data-v="sel">Selected topics</button><button data-v="all">Whole map</button></div></div>
+            <button class="apply" id="corGo">Check</button>
+          </div>
+        </span>
+      </div><div class="gl">Review</div></div>
+      <div class="g"><div class="gi">
+        <button class="ib" id="bUndo" data-ic="undo" data-tip="Undo"></button>
+        <button class="ib" id="bRedo" data-ic="redo" data-tip="Redo"></button>
+      </div><div class="gl">History</div></div>
     </div>
     <div class="tp" data-t="insert" hidden>
       <div class="g"><div class="gi"><button id="iC">Child topic</button><button id="iS">Sibling</button><button id="iP">Parent</button><button id="iF" title="A topic that is not attached to the map; you can give it its own branches">Floating topic</button></div><div class="gl">Topics</div></div>
       <div class="g"><div class="gi"><button id="iN" title="Add a note to the selected topic">Note</button><button id="iLk" title="Add a link to the selected topic">Link</button></div><div class="gl">Content</div></div>
       <div class="g"><div class="gi"><button id="iR" title="Select two topics (click one, Shift+click the other), then press this">Add relationship</button><button id="iRL" title="Click a relationship line first">Edit label</button><button id="iRD" title="Click a relationship line first">Remove</button></div><div class="gl">Relationship</div></div>
-    </div>
-    <div class="tp" data-t="font" hidden>
-      <div class="g"><div class="gi">
-        <select id="ff" aria-label="Font family"><option value="">Default font</option><option value="serif">Serif</option><option value="mono">Monospace</option></select>
-        <select id="fs" aria-label="Font size"><option value="">Default size</option><option>12</option><option>14</option><option>16</option><option>18</option><option>20</option><option>24</option></select>
-      </div><div class="gl">Font</div></div>
-      <div class="g"><div class="gi"><button id="fB"><b>B</b></button><button id="fI"><i>I</i></button></div><div class="gl">Style</div></div>
-      <div class="g"><div class="gi"><span id="tsws" style="display:flex;gap:6px;align-items:center"></span><span class="cw" id="cwt" title="Custom color"><input type="color" id="ct" value="#1d2433" aria-label="Custom text color"></span></div><div class="gl">Text color</div></div>
     </div>
     <div class="tp" data-t="layout" hidden>
       <div class="g"><div class="gi">
@@ -885,24 +941,28 @@ const openP=()=>$('#side').classList.add('open');
 $('#iC').onclick=addChild;$('#iS').onclick=()=>addSib();$('#iP').onclick=addParent;
 $('#iN').onclick=()=>{openP();addNote()};
 function setF(k,v){snap();const pre=posMap();ms.forEach(id=>{const n=find(id).n;if(v===''||v===undefined)delete n[k];else n[k]=v});[...ms].forEach(id=>{const f=find(id);if(f)pinChain(pre,f.n)});moversNext=new Set(ms);commit()}
+var pendTc=null;
+function paintDot(c){$('#fcFill').style.background=c||'#1d2433'}
 function syncFont(){
   const f=find(sel),n=f.n;$('#ff').value=n.ff||'';$('#fs').value=n.fs?String(n.fs):'';
   $('#fB').classList.toggle('on',n.b===undefined?(n===root||f.p===root):n.b);$('#fI').classList.toggle('on',!!n.i);
   $('#cb').value=n.color;$('#bcDot').style.background=n.color;$('#ct').value=n.tc||'#1d2433';
   $('#cwb').style.setProperty('--cv',PAL.includes(n.color)||n.color==='#1d2433'?'transparent':n.color);
   $('#cwt').style.setProperty('--cv',n.tc&&!TC.includes(n.tc)?n.tc:'transparent');
+  document.querySelectorAll('#vaG button').forEach(b=>b.classList.toggle('on',(n.va||'')===b.dataset.v));
+  pendTc=null;paintDot(n.tc);
 }
 $('#ff').onchange=e=>setF('ff',e.target.value);
 $('#fs').onchange=e=>setF('fs',e.target.value?+e.target.value:'');
 $('#fB').onclick=()=>{const f=find(sel),n=f.n;setF('b',!(n.b===undefined?(n===root||f.p===root):n.b))};
 $('#fI').onclick=()=>setF('i',find(sel).n.i?'':true);
-TC.forEach(c=>{const b=document.createElement('button');b.className='sw';b.style.background=c;b.setAttribute('aria-label','Text color');b.onclick=()=>setF('tc',c);$('#tsws').appendChild(b)});
-{const a=document.createElement('button');a.textContent='Auto';a.onclick=()=>setF('tc','');$('#tsws').prepend(a)}
+TC.forEach(c=>{const b=document.createElement('button');b.className='sw';b.style.background=c;b.setAttribute('aria-label','Text color');b.onclick=()=>{pendTc=c;$('#ct').value=c;paintDot(c)};$('#tsws').appendChild(b)});
+{const a=document.createElement('button');a.textContent='Auto';a.onclick=()=>{pendTc='';paintDot('')};$('#tsws').prepend(a)}
 
 /* custom colors */
 function normHex(v){v=v.trim().replace('#','');if(!/^([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v))return null;if(v.length===3)v=v.split('').map(c=>c+c).join('');return '#'+v.toLowerCase()}
 function colorPair(pk,fn){pk.onchange=()=>fn(pk.value)}
-colorPair($('#cb'),recolor);colorPair($('#ct'),c=>setF('tc',c));
+colorPair($('#cb'),recolor);$('#ct').oninput=e=>{pendTc=e.target.value;paintDot(pendTc)};
 
 /* ---------- notes (several per topic, rich text) ---------- */
 let curNote=null,readNote=null,rng=null,noteDrag=null;
@@ -1274,7 +1334,7 @@ $('#rst').onchange=e=>{const v=e.target.value;e.target.value='';if(v==='t')reset
 PAL.forEach(c=>{const b=document.createElement('button');b.className='sw';b.style.background=c;b.setAttribute('aria-label','Branch color');b.onclick=()=>recolor(c);$('#sws').appendChild(b)});
 $('#bDel').onclick=del;$('#bUndo').onclick=()=>step(1);$('#bRedo').onclick=()=>step(0);
 $('#bIn').onclick=()=>zoom(1.2);$('#bOut').onclick=()=>zoom(1/1.2);$('#bFit').onclick=fit;
-$('#bCopy').onclick=async()=>{const b=$('#bCopy');try{await navigator.clipboard.writeText(asText());b.textContent='Copied'}catch(e){b.textContent='Copy failed'}setTimeout(()=>b.textContent='Copy as text',1400)};
+$('#bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(asText());toast('Copied as text')}catch(e){toast('Copy failed')}};
 $('#bNew').onclick=showStart;
 
 stage.addEventListener('click',e=>{
@@ -1719,13 +1779,22 @@ function exportDialog(init){
     list.forEach(([v,l])=>{const o2=document.createElement('option');o2.value=v;o2.textContent=l;s2.appendChild(o2)});
     s2.onchange=()=>{EXD[key]=key==='q'?+s2.value:s2.value;sync()};return s2;
   };
-  row('Format',seg('fmt',[['png','PNG'],['svg','SVG'],['pdf','PDF']]));
+  row('Format',pick('fmt',[['png','PNG image (.png)'],['svg','SVG image (.svg)'],['pdf','PDF (.pdf)'],['mindmap','Mind Map (.mindmap)'],['json','JSON (.json)'],['xmind','XMind (.xmind)'],['mm','FreeMind (.mm)'],['opml','OPML (.opml)'],['md','Markdown (.md)'],['txt','Text (.txt)'],['csv','CSV for Excel (.csv)'],['html','Web page (.html)']]));
   row('What to export',seg('scope',[['all','Whole map'],['sel','Selected topics',hasSel?'':'Select one or more topics first']]));
   row('Page size',pick('page',[['auto','Fit to content'],['A5','A5'],['A4','A4'],['A3','A3'],['Letter','Letter'],['Legal','Legal']]));
   row('Orientation',pick('orient',[['auto','Automatic'],['land','Landscape'],['port','Portrait']]));
   row('Background',seg('bg',[['white','White'],['transparent','Transparent']]));
   row('Quality',pick('q',[['2','Standard (2\u00d7)'],['3','High (3\u00d7)'],['4','Ultra (4\u00d7)']]));
   function sync(){
+    if(MMF.isDoc(EXD.fmt)){
+      box.style.display='none';
+      w.querySelectorAll('select').forEach(s2=>{if(s2.dataset.k!=='fmt')s2.disabled=true});
+      w.querySelectorAll('.seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.disabled=true));
+      info.innerHTML='<b>Saved as a copy in this format.</b><br>'+(MMF.keepsAll(EXD.fmt)?'This keeps the whole map.':'This format keeps the topic text only. Use .mindmap to keep notes, colours and layout.');
+      return;
+    }
+    box.style.display='';
+    w.querySelectorAll('select').forEach(s2=>{if(s2.dataset.k!=='fmt')s2.disabled=false});
     const pdf=EXD.fmt==='pdf',svgf=EXD.fmt==='svg';
     if(pdf&&EXD.bg==='transparent')EXD.bg='white';
     if(!hasSel)EXD.scope='all';
@@ -1744,8 +1813,9 @@ function exportDialog(init){
     const ras=svgf?'':' \u00b7 '+Math.round(b.w*k)+' \u00d7 '+Math.round(b.h*k)+' px';
     info.innerHTML='<b>Output size</b> <span dir="ltr">'+sz+ras+'</span>';
   }
-  dialog('Export image or PDF',w,'Export',()=>{
+  dialog('Export As',w,'Export',()=>{
     try{localStorage.setItem('mm-ex',JSON.stringify(EXD))}catch(e){}
+    if(MMF.isDoc(EXD.fmt)){window.exportCopy(EXD.fmt);return}
     doExport(Object.assign({},EXD));
   });
   const db=document.querySelector('#dlg .db');db.classList.add('wide','exd');
@@ -1769,6 +1839,7 @@ $('#fo').onchange=e=>readFile(e.target,(f,t)=>{
 $('#fRec').onchange=e=>{const v=e.target.value;e.target.value='';if(v&&v!==docId)switchDoc(v)};
 $('#fSave').onclick=doSave;$('#fSaveAs').onclick=saveAs;$('#fPrint').onclick=printMap;$('#fProps').onclick=props;$('#fClose').onclick=closeMap;
 $('#fExpImg').onclick=()=>exportDialog();
+window.openExportAs=()=>exportDialog({fmt:EXD.fmt||'png'});
 $('#fPack').onclick=()=>saveFile(safe(docName)+'.pack.json',ser({mm:1,packed:true,name:docName,root}));
 $('#fExp').onchange=e=>{
   const k=e.target.value;e.target.value='';if(!k)return;const nm=safe(docName);
@@ -2321,6 +2392,122 @@ window.addEventListener('resize',fit);
 load();render();panel();fit();showName();refreshRecent();showStart();initStore();
 try{localStorage.removeItem('mm-boot');if(localStorage.getItem('mm-upd-fail')){localStorage.removeItem('mm-upd-fail');toast('The last update could not start, so the built-in version was restored.')}}catch(e){}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{render();fit()}).catch(()=>{});
+
+/* ---------- Home ribbon: icons, text style, Format Painter, Find and replace, Spelling ---------- */
+const mkE=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const mkB=(t,f)=>mkE('button',{type:'button',textContent:t,onclick:f});
+const mkCol=(...k)=>mkE('div',{style:'display:flex;flex-direction:column;gap:10px'},...k);
+const IC={
+  paint:'<path d="M14.5 4.5l5 5-8.5 8.5-5-5z"/><path d="M6 13l-2.5 6.5L10 17"/>',
+  paste:'<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V2.8h6V4"/>',
+  cut:'<circle cx="6.5" cy="6.5" r="2.5"/><circle cx="6.5" cy="17.5" r="2.5"/><path d="M8.5 8.5L19 18M8.5 15.5L19 5"/>',
+  copy:'<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/>',
+  text:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>',
+  trash:'<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5"/>',
+  search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20.5 20.5"/>',
+  repl:'<path d="M4 8h11M11.5 4.5L15 8l-3.5 3.5"/><path d="M20 16H9M12.5 12.5L9 16l3.5 3.5"/>',
+  spell:'<path d="M3.5 19L8.5 5l5 14M5.8 13.5h5.4"/><path d="M15.5 8.5l2.5 2.5 4.5-5"/>',
+  undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  redo:'<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>'
+};
+document.querySelectorAll('[data-ic]').forEach(b=>{b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[b.dataset.ic]+'</svg>';b.setAttribute('aria-label',b.dataset.tip)});
+
+// Font list: five fonts that have Arabic and Latin letters
+[['segoe','Segoe UI'],['arial','Arial'],['tahoma','Tahoma'],['times','Times New Roman'],['trad','Traditional Arabic']].forEach(([k,l])=>{const o=new Option(l,k);o.style.fontFamily=FF[k];$('#ff').add(o)});
+Object.assign(FF,{segoe:"'Segoe UI', Tahoma, Arial, sans-serif",arial:"Arial, Helvetica, sans-serif",tahoma:"Tahoma, 'Segoe UI', sans-serif",times:"'Times New Roman', Times, serif",trad:"'Traditional Arabic', 'Times New Roman', serif"});
+document.querySelectorAll('#vaG button').forEach(b=>b.onclick=()=>setF('va',b.dataset.v));
+$('#fcApply').onclick=()=>{if(pendTc!==null){setF('tc',pendTc);pendTc=null}closePops()};
+
+// small popovers (colour, correction)
+function closePops(){document.querySelectorAll('.wrap>.popm').forEach(p=>p.hidden=true)}
+function togglePop(id){const p=$(id),was=p.hidden;closePops();p.hidden=!was}
+$('#fcBtn').onclick=e=>{e.stopPropagation();togglePop('#fcPop')};
+$('#bCorr').onclick=e=>{e.stopPropagation();togglePop('#corPop')};
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.wrap'))closePops()},true);
+
+// Format Painter: copy the text style of the selected topic, then click topics to paint them
+let painter=null;
+function paintOff(){painter=null;$('#bPaint').classList.remove('on')}
+$('#bPaint').onclick=()=>{
+  if(painter){paintOff();return}
+  if(noSel){toast('Select a topic first, then press Format Painter.');return}
+  const n=find(sel).n;
+  painter={ff:n.ff,fs:n.fs,b:n.b,i:n.i,tc:n.tc,va:n.va};
+  $('#bPaint').classList.add('on');
+  toast('Click the topics to copy this text style to. Press Esc to stop.');
+};
+cv.addEventListener('pointerdown',e=>{
+  if(!painter)return;
+  const el=e.target.closest('.n[data-id]');if(!el)return;
+  const f=find(el.dataset.id);if(!f)return;
+  e.preventDefault();e.stopPropagation();
+  snap();Object.entries(painter).forEach(([k,v])=>{if(v===undefined)delete f.n[k];else f.n[k]=v});
+  commit();
+},true);
+document.addEventListener('keydown',e=>{if(painter&&e.key==='Escape')paintOff()});
+
+// Find and replace: changes the text of every topic (notes are not changed)
+$('#bRepl').onclick=()=>{
+  const f=mkE('input',{type:'text',placeholder:'Find',dir:'auto'}),r=mkE('input',{type:'text',placeholder:'Replace with',dir:'auto'});
+  dialog('Find and replace',mkCol(mkE('label',{},'Find ',f),mkE('label',{},'Replace with ',r),mkE('small',{textContent:'Changes the topics in the whole map. Notes are not changed.'})),'Replace all',()=>{
+    const q=f.value;if(!q){toast('Type what to find.');return false}
+    let n=0;all(root,t=>{if(t.text.includes(q))n+=t.text.split(q).length-1});
+    if(!n){toast('Nothing found.');return false}
+    snap();all(root,t=>{if(t.text.includes(q))t.text=t.text.split(q).join(r.value)});commit();
+    toast('Replaced '+n+(n===1?' time':' times'));
+  });
+  setTimeout(()=>f.focus(),0);
+};
+
+// Spelling and grammar, for the selected topics or the whole map
+const cor={type:'TYPOS',scope:'sel'};
+function corSync(){
+  document.querySelectorAll('#corT button').forEach(b=>b.classList.toggle('on',b.dataset.v===cor.type));
+  document.querySelectorAll('#corS button').forEach(b=>b.classList.toggle('on',b.dataset.v===cor.scope));
+}
+$('#corT').onclick=e=>{const b=e.target.closest('button');if(b){cor.type=b.dataset.v;corSync()}};
+$('#corS').onclick=e=>{const b=e.target.closest('button');if(b){cor.scope=b.dataset.v;corSync()}};
+corSync();
+$('#corGo').onclick=async()=>{
+  closePops();
+  if(!STORE_OK){toast('Spelling check works in the installed app.');return}
+  if(cor.scope==='sel'&&noSel){toast('Select topics first, or choose Whole map.');return}
+  const ids=cor.scope==='all'?(()=>{const a=[];all(root,n=>{if(n.text.trim())a.push(n.id)});return a})():[...ms];
+  if(!ids.length){toast('Nothing to check.');return}
+  toast('Checking…');
+  const items=[];
+  try{
+    for(const id of ids){const n=find(id)&&find(id).n;if(!n||!n.text.trim())continue;
+      (await window.mmApp.proof.check(n.text,cor.type)).forEach(m=>items.push({id,m}));
+    }
+  }catch(x){toast(x.message);return}
+  if(!items.length){toast('No mistakes found.');return}
+  showFixes(items);
+};
+function applyFix(it,rep,items){
+  const f=find(it.id);if(!f)return;
+  const {offset,length}=it.m,t=f.n.text;
+  snap();f.n.text=t.slice(0,offset)+rep+t.slice(offset+length);
+  const d=rep.length-length;
+  items.forEach(o=>{if(o!==it&&o.id===it.id&&o.m.offset>offset)o.m.offset+=d});
+  commit();
+}
+function showFixes(items){
+  const body=mkE('div',{className:'fixes'});
+  items.forEach(it=>{
+    const f=find(it.id),topic=f?f.n.text:'';
+    const row=mkE('div',{className:'fx'},
+      mkE('div',{textContent:it.m.message,dir:'auto'}),
+      mkE('div',{className:'fxs',dir:'auto',textContent:'\u201c'+topic.substr(it.m.offset,it.m.length)+'\u201d'}));
+    const btns=mkE('div',{className:'fxb'});
+    if(!it.m.replacements.length)btns.append(mkE('small',{textContent:'No suggestion'}));
+    it.m.replacements.forEach(rep=>btns.appendChild(mkB(rep,()=>{applyFix(it,rep,items);row.remove()})));
+    row.appendChild(btns);body.appendChild(row);
+  });
+  dialog('Spelling and grammar ('+items.length+')',body,'Close',()=>{},true);
+}
+
+// Export As from the File tab opens its box straight away
 </script>
 <script src="formats.js"></script>
 <script src="file-menu.js"></script>
