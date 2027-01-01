@@ -323,6 +323,13 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .vap .vg sup,.vap .vg sub{font-size:.6em}
 .vap .pop-opt span{color:var(--ink);font-size:14px;margin:0}
 .ib.on{background:#eef4ff;border-color:#9ab8f5;color:#2b3242}
+.sizeBtn{height:36px;min-width:70px;border:1px solid #cdd3dd;border-radius:6px;background:#fff;color:#1d2433;font-family:'Segoe UI',Tahoma,sans-serif;font-size:15px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px;cursor:pointer;box-sizing:border-box}
+.sizeBtn svg{stroke:#6b7385;fill:none;stroke-width:1.5}
+.fsp{min-width:0;width:84px;max-height:300px;overflow:auto;padding:4px}
+.fsl{display:flex;flex-direction:column}
+.fsi{border:0;background:transparent;text-align:start;padding:5px 10px;border-radius:6px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer}
+.fsi:hover{background:rgba(120,130,150,.14)}
+.fsi.cur{background:#2563eb;color:#fff}
 </style>
 </head>
 <body>
@@ -362,7 +369,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
       </div><div class="gl">Clipboard</div></div>
       <div class="g"><div class="gi">
         <select id="ff" aria-label="Font" title="Font"></select>
-        <select id="fs" aria-label="Font size" title="Font size"></select>
+        <span class="wrap"><button class="sizeBtn" id="fsBtn" data-tip="Font size" aria-haspopup="true"><span id="fsVal">15</span><svg viewBox="0 0 10 6" width="9" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></button><div id="fsPop" class="popm fsp" hidden><div id="fsList" class="fsl"></div></div></span>
         <span class="wrap">
           <button class="ib ib-a" id="fcBtn" data-tip="Text color" aria-haspopup="true"><span class="ab">A</span><span id="fcFill"></span></button>
           <div id="fcPop" class="popm" hidden>
@@ -549,7 +556,7 @@ const LOC=new Set(['radial','fish','time']);
 const IND=34,GT=10,GF=46,FSL=70,RADG=70;
 function tsize(n,text){
   const r0=n===root,bd=n.b===undefined?r0:n.b,fs=n.fs||(r0?18:15);
-  ctx.font=`${n.i?'italic ':''}${bd?700:500} ${fs}px ${FF[n.ff||'segoe']||UIFONT}`;
+  ctx.font=`${n.i?'italic ':''}${bd?700:400} ${n.va?Math.round(fs*.68):fs}px ${FF[n.ff||'segoe']||UIFONT}`;
   const lines=String(text).split('\n');let w=0;lines.forEach(l=>{w=Math.max(w,ctx.measureText(l).width)});
   return{w:Math.max(r0?110:70,Math.ceil(w*1.03)+(r0?44:34)),h:H+(lines.length-1)*Math.round(fs*1.35),lines:lines.length,fs};
 }
@@ -764,8 +771,9 @@ function render(){
     e.dataset.id=n.id;e.style.cssText=`left:${n.x}px;top:${n.y-hh(n)/2}px;width:${n.w}px;height:${hh(n)}px;--c:${n.color}`;if(hh(n)>H)e.style.lineHeight=Math.round((n.fs||(n===root?18:15))*1.35)+'px';
     e.setAttribute('role','treeitem');e.setAttribute('aria-level',d+1);e.setAttribute('aria-selected',ms.has(n.id)?'true':'false');e.setAttribute('aria-label',n.text);e.tabIndex=n.id===sel?0:-1;
     if(n.children.length&&n!==root)e.setAttribute('aria-expanded',n.collapsed?'false':'true');
-    if(n.fs)e.style.fontSize=n.fs+'px';if(n.b!==undefined)e.style.fontWeight=n.b?700:500;if(n.i)e.style.fontStyle='italic';e.style.fontFamily=FF[n.ff||'segoe'];if(n.tc)e.style.color=n.tc;if(n===root){e.style.background=n.color||'#1d2433';e.style.borderColor=n.color||'#1d2433';if(!n.tc)e.style.color=inkOn(n.color)}
+    if(n.fs)e.style.fontSize=n.fs+'px';if(n.b!==undefined)e.style.fontWeight=n.b?700:400;if(n.i)e.style.fontStyle='italic';e.style.fontFamily=FF[n.ff||'segoe'];if(n.tc)e.style.color=n.tc;if(n===root){e.style.background=n.color||'#1d2433';e.style.borderColor=n.color||'#1d2433';if(!n.tc)e.style.color=inkOn(n.color)}
     const t=document.createElement('span');t.className='tx';t.textContent=n.text;t.dir='auto';e.appendChild(t);
+    if(n.va){t.style.fontSize=Math.round((n.fs||(n===root?18:15))*.68)+'px';t.style.position='relative';t.style.top=n.va==='sup'?'-0.4em':'0.25em'}
     const add=(cls,a,txt,title)=>{const i=document.createElement('i');i.className=cls;if(a)i.dataset.a=a;i.textContent=txt;i.title=title;e.appendChild(i);return i};
     const cs=csOf(n),csb=cs==='t'?'d':cs,hasK=n.children.length>0;
     if(hasK&&n!==root){
@@ -1008,14 +1016,15 @@ $('#iN').onclick=()=>{openP();addNote()};
 function setF(k,v){snap({ff:'Font',fs:'Font size',b:'Bold',i:'Italic',va:'Position',tc:'Text color'}[k]||'Format');const pre=posMap();ms.forEach(id=>{const n=find(id).n;if(v===''||v===undefined)delete n[k];else n[k]=v});[...ms].forEach(id=>{const f=find(id);if(f)pinChain(pre,f.n)});moversNext=new Set(ms);commit()}
 var pendTc=null;
 function paintDot(c){$('#fcFill').style.background=c||'#1d2433'}
+function tcOf(n){return n.tc||(n===root?inkOn(n.color):'#1d2433')}
 function selBar(){
-  const cs=[...new Set([...ms].map(id=>find(id)&&find(id).n).filter(Boolean).map(n=>n.color||'#1d2433'))];
+  const cs=[...new Set([...ms].map(id=>find(id)&&find(id).n).filter(Boolean).map(n=>tcOf(n)))];
   const bar=$('#fcFill');
   if(cs.length<=1){bar.style.background=cs[0]||'#1d2433';return}
   bar.style.background='linear-gradient(to right,'+cs.map((c,i)=>c+' '+(i/cs.length*100)+'% '+((i+1)/cs.length*100)+'%').join(',')+')';
 }
 function syncFont(){
-  const f=find(sel),n=f.n;$('#ff').value=n.ff||'segoe';{const v=String(n.fs||(n===root?18:15));if(!$('#fs').querySelector('option[value="'+v+'"]'))$('#fs').add(new Option(v,v));$('#fs').value=v}
+  const f=find(sel),n=f.n;$('#ff').value=n.ff||'segoe';$('#fsVal').textContent=String(n.fs||(n===root?18:15));
   $('#fB').classList.toggle('on',n.b===undefined?(n===root||f.p===root):n.b);$('#fI').classList.toggle('on',!!n.i);
   $('#cb').value=n.color;$('#bcDot').style.background=n.color;$('#ct').value=n.tc||'#1d2433';
   $('#cwb').style.setProperty('--cv',PAL.includes(n.color)||n.color==='#1d2433'?'transparent':n.color);
@@ -1024,7 +1033,12 @@ function syncFont(){
   pendTc=null;selBar();
 }
 $('#ff').onchange=e=>setF('ff',e.target.value);
-$('#fs').onchange=e=>setF('fs',e.target.value?+e.target.value:'');
+const SIZES=[8,9,10,11,12,14,16,18,20,22,24,26,28,32,36,40,48,56,64,72];
+const curSize=()=>{const f=find(sel);return f?(f.n.fs||(f.n===root?18:15)):15};
+const sizeList=cur=>[...new Set([...SIZES,cur])].sort((a,b)=>a-b);
+$('#fsBtn').onclick=e=>{e.stopPropagation();const cur=curSize(),L=$('#fsList');L.textContent='';
+  sizeList(cur).forEach(v=>{const b=mkB(String(v),()=>{closePops();setF('fs',v)});b.className='fsi'+(v===cur?' cur':'');L.appendChild(b)});
+  togglePop('#fsPop');const c=L.querySelector('.cur');if(c)c.scrollIntoView({block:'nearest'})};
 $('#fB').onclick=()=>{const f=find(sel),n=f.n;setF('b',!(n.b===undefined?(n===root||f.p===root):n.b))};
 $('#fI').onclick=()=>setF('i',find(sel).n.i?'':true);
 TC.forEach(c=>{const b=document.createElement('button');b.className='sw';b.style.background=c;b.setAttribute('aria-label','Text color');b.onclick=()=>{pendTc=c;$('#ct').value=c;paintDot(c)};$('#tsws').appendChild(b)});
@@ -1762,7 +1776,7 @@ function nodeSvg(n,dp){
   const r=n===root,l1=dp===1,bd=n.b===undefined?(r||l1):n.b;
   const fam=(FF[n.ff||'segoe']||"Manrope, Tahoma, 'Segoe UI', Arial, sans-serif");
   const lines=String(n.text).split('\n'),fsz=n.fs||(r?18:15),lh=Math.round(fsz*1.35),cxn=n.x+n.w/2;
-  return `<rect x="${n.x}" y="${n.y-hh(n)/2}" width="${n.w}" height="${hh(n)}" rx="${r?20:n._ck==='flow'?8:18}" fill="${r?(n.color||'#1d2433'):l1?n.color:'#ffffff'}" stroke="${r?(n.color||'#1d2433'):n.color}" stroke-width="2"${n.fl?' stroke-dasharray="6 4"':''}/><text x="${cxn}" y="${n.y-(lines.length-1)*lh/2}" text-anchor="middle" font-family="${fam}" font-size="${n.fs||(r?18:15)}" font-weight="${bd?700:500}"${n.i?' font-style="italic"':''} fill="${n.tc||(r||l1?'#ffffff':'#1d2433')}" style="unicode-bidi:plaintext">${lines.map((l,i)=>`<tspan x="${cxn}" dy="${i?lh:'.35em'}">${escH(l)}</tspan>`).join('')}</text>`;
+  return `<rect x="${n.x}" y="${n.y-hh(n)/2}" width="${n.w}" height="${hh(n)}" rx="${r?20:n._ck==='flow'?8:18}" fill="${r?(n.color||'#1d2433'):l1?n.color:'#ffffff'}" stroke="${r?(n.color||'#1d2433'):n.color}" stroke-width="2"${n.fl?' stroke-dasharray="6 4"':''}/><text x="${cxn}" y="${n.y-(lines.length-1)*lh/2}" text-anchor="middle" font-family="${fam}" font-size="${n.va?Math.round((n.fs||(r?18:15))*.68):(n.fs||(r?18:15))}"${n.va?` baseline-shift="${n.va==='sup'?'40%':'-25%'}"`:''} font-weight="${bd?700:400}"${n.i?' font-style="italic"':''} fill="${n.tc||(r||l1?'#ffffff':'#1d2433')}" style="unicode-bidi:plaintext">${lines.map((l,i)=>`<tspan x="${cxn}" dy="${i?lh:'.35em'}">${escH(l)}</tspan>`).join('')}</text>`;
 }
 function buildExport(o){
   layout();
@@ -2067,7 +2081,7 @@ const click=q=>()=>{const b=document.querySelector(q);if(b)b.click()};
 const goTab=t=>document.querySelector('.tab[data-t="'+t+'"]').click();
 const pickSel=(q,tab)=>()=>{goTab(tab);const el=document.querySelector(q);el.focus();try{el.showPicker()}catch(x){}};
 const cycleSel=q=>()=>{const el=document.querySelector(q);let i=el.selectedIndex,k=0;do{i=(i+1)%el.options.length;k++}while(el.options[i].disabled&&k<el.options.length);el.selectedIndex=i;el.dispatchEvent(new Event('change'))};
-const sizeStep=d=>()=>{const el=$('#fs');let i=el.selectedIndex;i=i===0?(d>0?3:2):Math.max(1,Math.min(el.options.length-1,i+d));el.selectedIndex=i;el.dispatchEvent(new Event('change'))};
+const sizeStep=d=>()=>{const cur=curSize(),L=sizeList(cur),i=L.indexOf(cur);setF('fs',L[Math.max(0,Math.min(L.length-1,i+d))])};
 const setHead=v=>()=>{const h=$('#hs');h.value=v;h.dispatchEvent(new Event('change'))};
 const AR=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'];
 const G=[
@@ -2104,7 +2118,7 @@ const C=[
   ['Alt+KeyJ','Edit relationship label',click('#iRL'),'#iRL'],
   ['Mod+KeyB','Bold',click('#fB'),'#fB'],['Mod+KeyI','Italic',click('#fI'),'#fI'],
   ['Alt+KeyY','Next font family',cycleSel('#ff'),'#ff'],
-  ['Alt+Equal','Larger text',sizeStep(1),'#fs'],['Alt+Minus','Smaller text',sizeStep(-1)],
+  ['Alt+Equal','Larger text',sizeStep(1),'#fsBtn'],['Alt+Minus','Smaller text',sizeStep(-1)],
   ['Alt+KeyA','Text color: auto',()=>$('#tsws').firstChild.click()],
   ['Alt+KeyZ','Next branch direction',cycleSel('#lay'),'#lay'],
   ['Alt+Digit0','Reset topic position',()=>resetTopic()],['Alt+Digit9','Reset all positions',()=>resetAll()],
@@ -2469,7 +2483,7 @@ const mkE=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.a
 const mkB=(t,f)=>mkE('button',{type:'button',textContent:t,onclick:f});
 const mkCol=(...k)=>mkE('div',{style:'display:flex;flex-direction:column;gap:10px'},...k);
 const IC={
-  paint:'<path d="M20 4l-7.5 7.5"/><path d="M13.2 9.4l1.9 1.9-2.6 2.6a1.3 1.3 0 0 1-1.9 0l-.1-.1-.1-.1a1.3 1.3 0 0 1 0-1.9z"/><path d="M9.2 14.8c-2.4.4-4.4 1.4-5.2 4.2 2.7.1 5.8-.5 6.9-2.3"/>',
+  paint:'<rect x="4" y="4" width="13" height="5" rx="1"/><path d="M17 6.2h2.4v2.6H17"/><rect x="8.6" y="9" width="2.6" height="10.5" rx="1.1"/>',
   paste:'<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V2.8h6V4"/>',
   cut:'<circle cx="6.5" cy="6.5" r="2.5"/><circle cx="6.5" cy="17.5" r="2.5"/><path d="M8.5 8.5L19 18M8.5 15.5L19 5"/>',
   copy:'<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/>',
@@ -2487,7 +2501,7 @@ document.querySelectorAll('[data-ic]').forEach(b=>{b.innerHTML='<svg viewBox="0 
 
 // Font list: five fonts that have Arabic and Latin letters
 [['segoe','Segoe UI'],['arial','Arial'],['tahoma','Tahoma'],['times','Times New Roman'],['trad','Traditional Arabic']].forEach(([k,l])=>{const o=new Option(l,k);o.style.fontFamily=FF[k];$('#ff').add(o)});
-[10,12,14,15,16,18,20,24,28,32].forEach(v=>$('#fs').add(new Option(v,v)));
+
 Object.assign(FF,{segoe:"'Segoe UI', Tahoma, Arial, sans-serif",arial:"Arial, Helvetica, sans-serif",tahoma:"Tahoma, 'Segoe UI', sans-serif",times:"'Times New Roman', Times, serif",trad:"'Traditional Arabic', 'Times New Roman', serif"});
 document.querySelectorAll('#vaPop button').forEach(b=>b.onclick=()=>{closePops();setF('va',b.dataset.v)});
 $('#fcApply').onclick=()=>{if(pendTc!==null){applyTextColor(pendTc);pendTc=null}closePops()};
