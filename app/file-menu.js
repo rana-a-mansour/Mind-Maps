@@ -14,7 +14,8 @@ document.head.append(el('style',{textContent:`
 #otabs>div.on{background:#fff;box-shadow:inset 0 2px #2563eb}
 #otabs>div.home{border:0;background:none;padding:0 6px;box-shadow:none}
 #otabs button{border:0;background:none;color:#2b3242;font:inherit;font-size:14px;cursor:pointer;padding:0 10px;height:100%}
-#otabs>div.home button{padding:0 4px}
+#otabs>div.home button{padding:0 4px;color:#2b3242}
+#otabs>div.home.on button{color:#2563eb}
 #otabs>div button:last-child{color:#6b7385;padding:0 8px 0 2px}
 .fm{position:fixed;z-index:999;width:240px;max-height:80vh;overflow:auto;background:Canvas;color:CanvasText;border:1px solid #8886;border-radius:8px;padding:4px;direction:ltr;box-shadow:0 6px 20px #0004}
 .fm .r{display:flex;align-items:center}
@@ -35,7 +36,7 @@ const atHome=()=>!$('#start').hidden;
 function draw(){
   open=open.filter(entryOf);if(docId!==closed&&entryOf(docId)&&!open.includes(docId))open.push(docId);
   localStorage.setItem('mm-tabs',JSON.stringify(open));bar.textContent='';
-  bar.append(el('div',{className:'home'+(atHome()?' on':'')},el('button',{type:'button',title:'Home','aria-label':'Home',innerHTML:'<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5L10 3.5l7 6V17H12.5v-4.5h-5V17H3z"/></svg>',onclick:()=>showStart()})));
+  bar.append(el('div',{className:'home'+(atHome()?' on':'')},el('button',{type:'button',title:'Home','aria-label':'Home',innerHTML:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11.2L12 4.2l8.5 7"/><path d="M6 9.6V19.5h12V9.6"/><path d="M10 19.5v-4.8h4v4.8"/></svg>',onclick:()=>showStart()})));
   open.forEach(id=>bar.append(el('div',{className:id===docId&&!atHome()?'on':''},
     btn(entryOf(id).name,()=>{if(id!==docId)switchDoc(id);else{hideStart();draw()}}),
     btn('×',async()=>{if(id!==docId)await switchDoc(id);close()}))));
